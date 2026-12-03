@@ -1,0 +1,10 @@
+:root { --f7-theme-color: #007e84; }
+@media (prefers-color-scheme: dark) { :root { --f7-theme-color: #50c9cb; } }
+.record-choice .item-title { white-space: normal; }
+.record-choice .item-subtitle { line-height: 1.6; }
+.record-answer { text-align: left; border: 0; background: transparent; color: inherit; width: 100%; min-height: 45px; padding: 8px 0; overflow-wrap: anywhere; }
+.undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.undo button { width: auto; padding: 0 14px; }
+.form-popup-inner { padding: 22px 18px; }
+.settings .list { margin: 18px 0 7px; }
+.settings .subtext { margin: 8px 0 13px; }

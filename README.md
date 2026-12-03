@@ -1,25 +1,31 @@
-# NeoCloud application template
+# DNS for NeoCloud
 
-Use this GitHub template to create an independent NeoCloud app. The starter exposes a small HTTP endpoint so you can verify packaging, release, and installation before writing product code.
+Manage a real, durable list of DNS names and addresses and store port, upstream, and query logging preferences. The window searches records, shows other addresses, and supports deleting and undoing a record. A separately scoped agent access code grants list, add and remove on `/api/agent/records`. Namespace storage is the app’s own Postgres schema.
 
-## Initialise and develop
+This prerelease manages records and settings. It cannot answer DNS questions, run or recreate a Docker DNS service, retrieve its logs, or inspect image/host state. The current NeoCloud node offers no DNS or Docker adapter and gives app sandboxes no raw sockets. An operator-installed adapter must apply revisions to a real DNS service and report its status before server controls can be enabled.
 
-1. Select **Use this template** in GitHub and clone the generated repository.
-2. Set `app`, `name`, and `description` in `app/neocloud.json`. The manifest supplies the archive prefix and catalog metadata. Declare only the platform modules and resource URI permissions that the application needs.
-3. Replace the [starter requirements](requirements/index.md) with the app's vault. For a UI app, finish the reviewed SwiftUI prototype and target-device verification before building the web UI. [Product Requirements and UX Design](https://flying-dice.atlassian.net/wiki/spaces/NEOC/pages/47874049)
-4. Put the Luau entry at `app/main.luau`, or point `entry` to its location. Place web assets under `app/public/` when the app needs them.
+## Configuration
 
-Run the packager tests and build an archive locally with Python 3.9 or newer.
+App routes are separate from NeoCloud’s control API authentication. Generate a 256-bit application access code as 64 hexadecimal characters and keep the code in your password manager. From a trusted operator shell, pipe the **SHA-256 digest of the ASCII code** to the app’s `ADMIN_TOKEN_SHA256` secret on the target node. The code itself stays out of NeoCloud secrets, browser storage, source and logs.
 
 ```sh
-python3 -m unittest discover -s tests
-python3 scripts/package_release.py v0.0.0-dev dist
+printf '%s' "$APP_ACCESS_CODE" | openssl dgst -sha256 -r | cut -d ' ' -f1 \
+  | neocloud secret set dns ADMIN_TOKEN_SHA256 --url "$NEOCLOUD_URL"
 ```
 
-Use `neocloud deploy app --url "$NEOCLOUD_URL" --grant-declared` against a scratch node where you can grant the declared modules. Query `GET /apps/<app>/api/health` to check the starter. [NeoCloud manual](https://github.com/flying-dice/neoc/blob/main/crates/neocloud/README.md#the-catalog-apps-from-release-archives)
+Load a new app revision after setting or rotating the digest, since a loaded VM reads its deployment environment at startup. Open the app over HTTPS or loopback and enter the access code. Use a dedicated app origin when hosting untrusted apps on the same NeoCloud node.
 
-## Release and install
+For an agent, generate a **different** code and set its digest as `AGENT_TOKEN_SHA256`. The agent uses the raw code as the `Authorization: Bearer` value for `GET|POST|DELETE /api/agent/records`. The agent code has no access to the settings routes. Leave the agent digest unset if you need no agent access.
 
-Push a new `vX.Y.Z` tag. GitHub Actions runs the checks and publishes `<app>-X.Y.Z.tar.gz` using its repository token. A tag such as `v0.1.0-rc.1` publishes a prerelease.
+## Verification and releases
 
-In NeoCloud, choose **Projects → Add from releases**, select **GitHub**, enter your repository and set the asset pattern to `<app>-*.tar.gz`. NeoCloud can read public repositories anonymously within GitHub’s rate limit. A token with read access to repository contents raises that limit. For a private repository, give NeoCloud a token with read access to its contents. Accept the app's declared modules on first install.
+```sh
+python3 -I scripts/check_links.py requirements
+python3 -m unittest discover -s tests
+node --input-type=module --check < app/public/app.js
+python3 scripts/package_release.py v0.1.0-preview.1 dist
+```
+
+[Requirements](requirements/index.md) · [Approved OS 27 design and verification](requirements/designs/approved.md) · [GitHub releases](https://github.com/flying-dice/neocloud-dns/releases)
+
+Install the archive from GitHub through the NeoCloud catalog to a scratch node first. `GET /apps/dns/api/health` reports whether the preview is loaded and labels readiness as partial.
