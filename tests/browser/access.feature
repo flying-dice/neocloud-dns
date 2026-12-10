@@ -1,6 +1,11 @@
 Feature: Unlock the private DNS preview
   See ../../requirements/designs/approved.md.
 
+  Scenario: Open Names on the private tailnet
+    Given DNS is configured for private-tailnet access
+    When I open the app
+    Then my saved names appear without an access code or Lock button
+
   Scenario: The window keeps deployment data behind the owner code
     Given DNS is installed at /apps/dns and the server adapter is absent
     When I open the bare app mount or reopen the window

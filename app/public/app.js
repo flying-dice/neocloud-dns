@@ -17,6 +17,8 @@ const sections = [
 const compact = matchMedia('(max-width: 699px)');
 const settingDrafts = new Map();
 let board;
+let needsCode = false;
+let boardProblem = '';
 let session = 0;
 let section = 'names';
 let selected = '';
@@ -50,11 +52,16 @@ function nav(isDrawer) {
 
 function toolbar(add = false) {
   return `<header class="toolbar">${button('drawer', 'DNS navigation', 'back', 'sidebar-toggle')}
-    <div class="toolbar-actions">${button('lock', 'Lock DNS', 'lock', 'lock-dns')}
+    <div class="toolbar-actions">${needsCode ? button('lock', 'Lock DNS', 'lock', 'lock-dns') : ''}
     ${add ? button('add', 'Add Name', 'add', 'add-name') : ''}</div></header>`;
 }
 
 function accessView() {
+  if (!needsCode) {
+    primary.innerHTML = `<section class="access"><h1>DNS</h1><p role="status">${escape(boardProblem || 'Loading names…')}</p>
+      ${boardProblem ? '<button type="button" class="button" data-action="retry-board">Retry</button>' : ''}</section>`;
+    return;
+  }
   primary.innerHTML = `<div class="access"><h1>DNS</h1>
     <form id="unlock-form" data-testid="unlock-form">
       <h2>DNS is locked</h2><p>Enter the application access code to open names and settings.</p>
@@ -174,6 +181,7 @@ function render() {
 }
 
 function lock(message = '') {
+  needsCode = true;
   session += 1;
   setAccessCode('');
   board = undefined;
@@ -384,6 +392,7 @@ async function mutateRecord(action, row) {
 
 document.addEventListener('click', event => {
   const target = event.target.closest('button');
+  if (target?.dataset.action === 'retry-board') { openBoard(); return; }
   if (!target || !board) return;
   if (target.dataset.screen) {
     if (busy) return;
@@ -573,4 +582,15 @@ document.addEventListener('submit', async event => {
 });
 
 setInterval(() => { if (board && !document.hidden && !busy && section === 'names') refresh(true); }, 1400);
-render();
+async function openBoard() {
+  boardProblem = '';
+  render();
+  try {
+    board = await api('board');
+  } catch (error) {
+    needsCode = error.status === 401;
+    boardProblem = error.message;
+  }
+  render();
+}
+openBoard();

@@ -76,6 +76,7 @@ class Preview:
         self.settings = {"port": 53, "upstream": "", "log_every": False}
         self.requests = []
         self.setting_refusal = None
+        self.private_tailnet = False
 
     def refuse_next_save(self, field):
         with self.lock:
@@ -103,7 +104,7 @@ class Preview:
             if not (is_agent or path in ("/api/board", "/api/records") or path.startswith("/api/settings/")):
                 return 404, {"error": "There is no such operation."}
             expected = AGENT if is_agent else ADMIN
-            if authorization != f"Bearer {expected}":
+            if not self.private_tailnet and authorization != f"Bearer {expected}":
                 return 401, {"error": "Enter the application access code."}
             if method == "GET" and (is_agent or path == "/api/board"):
                 board = self.board()

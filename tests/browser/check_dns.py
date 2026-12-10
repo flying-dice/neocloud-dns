@@ -80,6 +80,14 @@ def check_access(page, url, _fixture):
     locked(page)
 
 
+def check_private_tailnet(page, url, fixture):
+    fixture.private_tailnet = True
+    page.goto(url + "/")
+    expect(row(page, WILDCARD)).to_be_visible()
+    expect(action(page, "lock")).to_have_count(0)
+    expect(page.locator("input[type=password]")).to_have_count(0)
+
+
 def no_overflow(page):
     assert page.evaluate("""() => document.documentElement.scrollWidth <= innerWidth
         && [...document.querySelectorAll('main, section, form')].every(element =>
@@ -276,7 +284,7 @@ def main():
     with sync_playwright() as playwright:
         browser = getattr(playwright, args.browser).launch(executable_path=args.executable)
         try:
-            for check in (check_access, check_compact, check_records, check_settings):
+            for check in (check_access, check_private_tailnet, check_compact, check_records, check_settings):
                 compact = check == check_compact
                 run_case(browser, args.public_dir, check, COMPACT if compact else WIDE, "dark" if compact else "light")
         finally:
