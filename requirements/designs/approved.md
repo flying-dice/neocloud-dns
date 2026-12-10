@@ -6,7 +6,20 @@ Approved in [NEOC-580](https://flying-dice.atlassian.net/browse/NEOC-580) agains
 
 Source requirements were transferred from the [NeoC DNS vault](https://github.com/flying-dice/neoc/tree/ff2d6793/apps/dns/requirements). The archived VOS design remains for requirements traceability. The approved OS 27 pictures govern the port.
 
-## Port verification
+## Fleet browser window
+
+The Fleet UIKit window follows the approved iPad split view and phone stack. The [Fleet story](../stories/016-fleet-dns.md) specifies browser access, saved records and settings, and the unavailable service state.
+
+## Installed Fleet window
+
+The captures show six saved test records from the real DNS app database. On the iPad, the sidebar and the selected record are visible together. The iPhone uses a navigation stack.
+
+| Device | Light | Dark |
+| --- | --- | --- |
+| iPad | [Light window](images/dns-fleet-ipad-light.png) | [Dark window](images/dns-fleet-ipad-dark.png) |
+| iPhone | [Light window](images/dns-fleet-iphone-light.png) | [Dark window](images/dns-fleet-iphone-dark.png) |
+
+## Original Framework7 port verification
 
 The package was deployed from its release-format archive to an isolated NeoCloud node. Chromium exercised the Framework7 9.4.0 window at 402 × 874 (3×) and 1032 × 1376 (2×), matching the original PNG dimensions.
 

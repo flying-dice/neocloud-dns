@@ -15,17 +15,20 @@ printf '%s' "$APP_ACCESS_CODE" | openssl dgst -sha256 -r | cut -d ' ' -f1 \
 
 Load a new app revision after setting or rotating the digest, since a loaded VM reads its deployment environment at startup. Open the app over HTTPS or loopback and enter the access code. Use a dedicated app origin when hosting untrusted apps on the same NeoCloud node.
 
-For an agent, generate a **different** code and set its digest as `AGENT_TOKEN_SHA256`. The agent uses the raw code as the `Authorization: Bearer` value for `GET|POST|DELETE /api/agent/records`. The agent code has no access to the settings routes. Leave the agent digest unset if you need no agent access.
+For an agent, generate a **different** code and set its digest as `AGENT_TOKEN_SHA256`. The agent uses the raw code as the `Authorization: Bearer` value for `GET|POST|DELETE /api/agent/records`. Agent list returns records, server status and upstream addresses. The operator settings object, including the query logging preference, requires the operator code. Leave the agent digest unset if you need no agent access.
 
 ## Verification and releases
 
 ```sh
 python3 -I scripts/check_links.py requirements
 python3 -m unittest discover -s tests
-node --input-type=module --check < app/public/app.js
-python3 scripts/package_release.py v0.1.0-preview.1 dist
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+node --check app/public/app.js
+python3 scripts/package_release.py v0.1.0-fleet.1 dist
+python3 scripts/package_sealed.py v0.1.0-fleet.1 dist --neoc /path/to/neoc
 ```
 
 [Requirements](requirements/index.md) · [Approved OS 27 design and verification](requirements/designs/approved.md) · [GitHub releases](https://github.com/flying-dice/neocloud-dns/releases)
 
-Install the archive from GitHub through the NeoCloud catalog to a scratch node first. `GET /apps/dns/api/health` reports whether the preview is loaded and labels readiness as partial.
+The sealed Linux archive uses neoc 0.4.0-alpha.2. Install the archive from GitHub through the NeoCloud catalog to a scratch node first. `GET /apps/dns/api/health` reports whether the preview is loaded and labels readiness as partial.

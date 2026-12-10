@@ -3,30 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'self'; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xmpAoU8XNeC2IlKWzP3y+6sCqwrv/hb+121cqlGFdX8='; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'self'; object-src 'none'; base-uri 'none'">
   <title>DNS</title>
-  <link rel="stylesheet" href="vendor/core/framework7-bundle.min.css">
-  <link rel="stylesheet" href="vendor/icons/css/framework7-icons.css">
-  <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="app.css">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" id="app-styles">
 </head>
 <body>
-  <div id="app">
-    <div class="panel panel-left panel-cover"><div class="drawer-content"></div></div>
-    <div class="view view-main view-init">
-      <main class="page app-page">
-        <div id="workspace" class="admin-workspace">
-          <aside id="sidebar" class="workspace-side" aria-label="DNS navigation"></aside>
-          <section id="primary" class="workspace-content" aria-label="DNS"></section>
-          <section id="detail" class="workspace-detail" aria-label="DNS details"></section>
-        </div>
-      </main>
-    </div>
-    <div id="edit-popup" class="popup" aria-label="DNS form"><div class="view"><div class="page" id="edit-form"></div></div></div>
-    <div id="feedback" class="sr-only" role="status" aria-live="polite"></div>
-  </div>
-  <script src="vendor/core/framework7-bundle.min.js"></script>
-  <script src="app.js" type="module"></script>
+  <ui-window draws-system-chrome="false" tint-color="var(--accent)">
+    <main id="workspace" class="workspace" data-testid="workspace">
+      <aside id="sidebar" aria-label="DNS sidebar" hidden></aside>
+      <section id="primary" aria-label="DNS"></section>
+      <section id="detail" aria-label="DNS details" hidden></section>
+    </main>
+    <dialog id="drawer" aria-label="DNS navigation"></dialog>
+    <dialog id="edit-popup" aria-labelledby="edit-title"></dialog>
+    <dialog id="discard-popup" aria-labelledby="discard-title">
+      <h2 id="discard-title">Discard changes?</h2>
+      <div class="actions">
+        <button type="button" class="button danger" data-action="discard">Discard Changes</button>
+        <button type="button" class="button" data-action="keep" autofocus>Keep Editing</button>
+      </div>
+    </dialog>
+    <div id="feedback" role="status" aria-live="polite" hidden></div>
+  </ui-window>
+  <script>if (/^\/apps\/[^/]+$/.test(location.pathname)) history.replaceState(null, '', location.pathname + '/' + location.search + location.hash); document.querySelector('#app-styles').href = new URL('./app.css', location.href).href; import(new URL('./app.js', location.href).href);</script>
 </body>
 </html>

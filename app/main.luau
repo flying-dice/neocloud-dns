@@ -113,16 +113,17 @@ local function canonical_name(input)
     return name
 end
 
-local function board()
-    local row = first([[SELECT json_build_object(
+local function board(agent)
+    local row = first([[SELECT jsonb_build_object(
         'server', json_build_object('supported', false, 'enabled', false, 'state', 'absent',
             'docker_reachable', false, 'port', port, 'problem', $1::text),
         'upstream', CASE WHEN upstream = '' THEN '[]'::json ELSE to_json(string_to_array(upstream, ', ')) END,
-        'settings', json_build_object('port', port, 'upstream', upstream, 'log_every', log_every),
         'records', (SELECT coalesce(json_agg(json_build_object(
             'name', name, 'address', host(address), 'subdomains', subdomains)
             ORDER BY natural_name(name), name, address), '[]'::json) FROM records)
-    ) AS doc FROM settings WHERE singleton]], { service.problem })
+    ) || CASE WHEN $2::boolean THEN '{}'::jsonb ELSE jsonb_build_object(
+        'settings', jsonb_build_object('port', port, 'upstream', upstream, 'log_every', log_every)
+    ) END AS doc FROM settings WHERE singleton]], { service.problem, agent == true })
     return Auth.json(200, row:get("doc"))
 end
 
@@ -212,7 +213,7 @@ http.on_request(function(req)
     local authorized, denied = Auth.check(req, agent and "AGENT_TOKEN_SHA256" or "ADMIN_TOKEN_SHA256")
     if not authorized then return denied end
     setup()
-    if req.method == "GET" and (agent or req.path == "/api/board") then return board() end
+    if req.method == "GET" and (agent or req.path == "/api/board") then return board(agent) end
     if req.method == "POST" and (agent or req.path == "/api/records") then return add(req) end
     if req.method == "DELETE" and (agent or req.path == "/api/records") then return remove(req, agent) end
     if req.method == "PUT" and setting then return save_settings(req, setting) end

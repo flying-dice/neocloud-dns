@@ -35,6 +35,8 @@ Grounded in a one-time read of the current app, done at the user's request to le
 - [Find a name](stories/014-find-a-name.md)
 - [See changes made elsewhere](stories/015-see-changes-made-elsewhere.md)
 
+- [DNS on NeoCloud Fleet](stories/016-fleet-dns.md)
+
 ## Designs
 
 - [Approved OS 27 baseline and port verification](designs/approved.md)
