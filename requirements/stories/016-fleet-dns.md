@@ -4,8 +4,8 @@ The Fleet window manages saved address records and DNS settings in the app's Pos
 
 ## Acceptance criteria
 
-- The bare app URL opens the locked window. Only a valid operator code unlocks the window, and reloading or choosing Lock requires the code again. The browser keeps the code in page memory.
+- Opening the window reads the saved board immediately, including at the bare app URL. No app credential is needed. A failed read reports the reason and offers Retry.
 - Names opens in a sidebar/list/detail layout on iPad and a navigable stack on phone. The list shows counts, filters by name or address, shows each address separately, and opens exact and wildcard answers in the detail. Keyboard focus follows navigation.
 - Add retains refused input, identifies the field or duplicate that needs attention, and lets the operator discard a nonempty draft or keep editing. Successful add selects the saved record. Delete targets only the selected address and offers Undo.
 - Port, upstream addresses and logging save independently. Saving or reverting one field preserves other field drafts. The unavailable state remains visible in Overview and Log.
-- The separately configured agent code can list, add and remove records through the scoped API. Agent list returns records, server status and the upstream address array. The operator settings object, including the logging preference, is available only to the operator code.
+- The scoped agent route can list, add and remove records. It returns records, server status and upstream addresses. Only the settings route changes operator settings.

@@ -10,5 +10,5 @@ Feature: Maintain DNS settings without a service adapter
     When the app temporarily refuses to save a valid upstream list
     Then the typed list stays available to retry
     When I save a port, upstream IP addresses and the logging preference
-    Then those settings remain after I reopen and unlock
+    Then those settings remain after I reopen DNS
     And browser requests stay on the loopback app mount

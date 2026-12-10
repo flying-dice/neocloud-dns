@@ -13,11 +13,8 @@ export function escape(value = '') {
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 
-let token = '';
-
 export async function api(path, init = {}) {
   const headers = new Headers(init.headers);
-  if (token) headers.set('Authorization', 'Bearer ' + token);
   if (init.body !== undefined) headers.set('Content-Type', 'application/json');
   const response = await fetch(new URL('api/' + path, document.baseURI), {
     ...init,
@@ -30,5 +27,3 @@ export async function api(path, init = {}) {
   }
   return data;
 }
-
-export function setAccessCode(value) { token = value; }
