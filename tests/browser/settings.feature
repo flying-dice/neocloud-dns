@@ -7,6 +7,8 @@ Feature: Maintain DNS settings without a service adapter
     Then I see the unavailable state and no active server controls
     When I type an invalid setting and save a different setting
     Then the invalid draft stays available to correct or revert
+    When the app temporarily refuses to save a valid upstream list
+    Then the typed list stays available to retry
     When I save a port, upstream IP addresses and the logging preference
     Then those settings remain after I reopen and unlock
     And browser requests stay on the loopback app mount

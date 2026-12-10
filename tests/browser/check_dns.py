@@ -201,11 +201,16 @@ def check_settings(page, url, fixture):
 
     upstream.fill("upstream.example.test")
     upstream.press("Tab")
-    if upstream_save.is_enabled():
-        upstream_save.click()
     expect(upstream_form.get_by_role("alert")).to_contain_text("upstream.example.test")
+    expect(upstream_save).to_be_disabled()
     expect(upstream).to_have_value("upstream.example.test")
-    upstream.fill("2001:0db8::53, 198.51.100.53 2001:db8::53")
+
+    typed_upstream = "2001:0db8::53, 198.51.100.53 2001:db8::53"
+    upstream.fill(typed_upstream)
+    fixture.refuse_next_save("upstream")
+    upstream_save.click()
+    expect(upstream_form.get_by_role("alert")).to_contain_text("Settings are temporarily unavailable.")
+    expect(upstream).to_have_value(typed_upstream)
     upstream_save.click()
     expect(upstream).to_have_value("2001:db8::53, 198.51.100.53")
     expect(port).to_have_value("65536")

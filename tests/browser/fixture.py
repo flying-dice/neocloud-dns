@@ -75,6 +75,11 @@ class Preview:
         self.records = {(row["name"], row["address"]): row.copy() for row in (WILDCARD, OTHER)}
         self.settings = {"port": 53, "upstream": "", "log_every": False}
         self.requests = []
+        self.setting_refusal = None
+
+    def refuse_next_save(self, field):
+        with self.lock:
+            self.setting_refusal = field
 
     def board(self):
         upstream = self.settings["upstream"]
@@ -131,6 +136,9 @@ class Preview:
         return 201, dict(row, server=SERVER)
 
     def save(self, field, value):
+        if field == self.setting_refusal:
+            self.setting_refusal = None
+            return 503, {"error": "Settings are temporarily unavailable."}
         if field == "port":
             if not re.fullmatch(r"[0-9]+", value.strip()) or not 1 <= int(value) <= 65535:
                 return 422, {"error": "A number from 1 to 65535."}
