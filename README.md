@@ -6,6 +6,8 @@ This prerelease manages records and settings. It cannot answer DNS questions, ru
 
 ## Configuration
 
+On VOS dev, anyone on the private tailnet can use DNS without a code. The operator enables this mode with `FLEET_ACCESS_MODE=private-tailnet` and sets `FLEET_APP_ORIGIN` to the exact browser origin for changes. The following bearer configuration applies to standalone deployments.
+
 App routes are separate from NeoCloud’s control API authentication. Generate a 256-bit application access code as 64 hexadecimal characters and keep the code in your password manager. From a trusted operator shell, pipe the **SHA-256 digest of the ASCII code** to the app’s `ADMIN_TOKEN_SHA256` secret on the target node. The code itself stays out of NeoCloud secrets, browser storage, source and logs.
 
 ```sh
