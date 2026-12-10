@@ -20,7 +20,7 @@ def action(page, name):
 def navigate(page, name, *, touch=False):
     if touch:
         action(page, "drawer").tap()
-    target = page.locator(f'[data-screen="{name}"]:visible')
+    target = page.locator("#drawer" if touch else "#sidebar").get_by_test_id(f"nav-{name}")
     if touch:
         target.tap()
     else:
@@ -67,10 +67,14 @@ def check_access(page, url, _fixture):
         locked(page)
     unlock(page)
     expect(row(page, OTHER)).to_be_visible()
+    tab_to(page, row(page, WILDCARD))
+    row(page, WILDCARD).press("Enter")
+    expect(page.get_by_test_id("record-detail")).to_contain_text(WILD_NAME)
     lock = action(page, "lock")
     tab_to(page, lock)
     lock.press("Enter")
     locked(page)
+    expect(page.get_by_test_id("record-detail")).to_have_count(0)
     unlock(page)
     page.reload()
     locked(page)
@@ -86,6 +90,11 @@ def check_compact(page, url, _fixture):
     page.goto(url + "/")
     unlock(page)
     assert page.evaluate("() => matchMedia('(prefers-color-scheme: dark)').matches")
+    color = "() => getComputedStyle(document.documentElement).getPropertyValue('--ground')"
+    dark = page.evaluate(color)
+    page.emulate_media(color_scheme="light")
+    assert dark and dark != page.evaluate(color), "The app palette should respond to dark mode."
+    page.emulate_media(color_scheme="dark")
     expect(page.locator("#names-count")).to_have_text("2 names, 2 addresses")
     expect(page.locator("#name-rows [data-record]")).to_have_count(2)
     assert row(page, WILDCARD).evaluate("(element) => element.getBoundingClientRect().top") < row(
@@ -134,12 +143,16 @@ def check_records(page, url, fixture):
     expect(submit).to_be_disabled()
     name.fill(WILD_NAME.upper() + ".")
     address.fill("192.0.002.22")
-    address.press("Tab")
+    address.press("Enter")
     expect(form.get_by_role("alert")).to_contain_text("Not an IP address")
     expect(address).to_have_value("192.0.002.22")
     address.fill(WILDCARD["address"])
     submit.click()
     expect(form.get_by_role("alert")).to_contain_text("already held")
+    expect(name).to_have_value(WILD_NAME.upper() + ".")
+    expect(address).to_have_value(WILDCARD["address"])
+    page.keyboard.press("Escape")
+    action(page, "keep").click()
     expect(name).to_have_value(WILD_NAME.upper() + ".")
     expect(address).to_have_value(WILDCARD["address"])
     address.fill("2001:0db8:0:0:0:0:0:22")
@@ -240,6 +253,9 @@ def run_case(browser, public, check, viewport, theme):
             assert errors == [], f"Uncaught errors: {errors}"
             assert not any(path.startswith("/api/agent/") for _, path in fixture.requests)
             print(f"PASS {check.__name__}", flush=True)
+        except Exception:
+            print(f"FAIL {check.__name__}: blocked requests={blocked}; browser errors={errors}", flush=True)
+            raise
         finally:
             context.close()
 

@@ -9,5 +9,5 @@ Feature: Unlock the private DNS preview
     Then the app stays locked and explains how to unlock
     When I enter the owner code with the keyboard
     Then I can read the saved names
-    When I lock the window
+    When I open an address detail and lock the window
     Then the private rows leave the document and reopening requires the code again

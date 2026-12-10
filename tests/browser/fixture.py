@@ -43,7 +43,7 @@ def serve(public_dir, api):
                 return super().do_GET()
             self.send_error(404)
 
-        do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = dispatch
+        do_GET = do_POST = do_PUT = do_DELETE = dispatch
 
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=public_dir)) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
@@ -53,7 +53,6 @@ def serve(public_dir, api):
         finally:
             server.shutdown()
             thread.join()
-
 
 
 ADMIN = "a1" * 32
@@ -102,7 +101,10 @@ class Preview:
             if authorization != f"Bearer {expected}":
                 return 401, {"error": "Enter the application access code."}
             if method == "GET" and (is_agent or path == "/api/board"):
-                return 200, self.board()
+                board = self.board()
+                if is_agent:
+                    del board["settings"]
+                return 200, board
             if (is_agent or path == "/api/records") and method == "POST":
                 return self.add(data)
             if (is_agent or path == "/api/records") and method == "DELETE":

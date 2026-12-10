@@ -12,6 +12,8 @@ Feature: Browse, find and manage address records
     Given I have unlocked DNS
     When I enter a malformed address or submit a duplicate canonical name and address
     Then I can read the error and my typed values stay in the form
+    When I press Escape and choose Keep Editing
+    Then both typed values stay in the form
     When I correct the value and add an expanded IPv6 address under a mixed-case name with a trailing dot
     Then the selected row shows the canonical name and address
     When I delete this address and undo it
