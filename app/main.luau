@@ -1,6 +1,6 @@
 local http = require("neocloud:http")
 local sql = require("neocloud:sql")
-local Auth = require("auth")
+local Request = require("request")
 
 local service = {
     supported = false,
@@ -124,98 +124,98 @@ local function board(agent)
     ) || CASE WHEN $2::boolean THEN '{}'::jsonb ELSE jsonb_build_object(
         'settings', jsonb_build_object('port', port, 'upstream', upstream, 'log_every', log_every)
     ) END AS doc FROM settings WHERE singleton]], { service.problem, agent == true })
-    return Auth.json(200, row:get("doc"))
+    return Request.json(200, row:get("doc"))
 end
 
 local function add(req)
-    local payload, invalid = Auth.body(req)
+    local payload, invalid = Request.body(req)
     if not payload then return invalid end
     local name, message = canonical_name(payload:get("name"))
-    if not name then return Auth.failure(422, message) end
+    if not name then return Request.failure(422, message) end
     local address = canonical_address(payload:get("address"))
-    if not address then return Auth.failure(422, address_error) end
+    if not address then return Request.failure(422, address_error) end
     local subdomains = payload:get("subdomains")
     if subdomains ~= nil and type(subdomains) ~= "boolean" then
-        return Auth.failure(422, "Every Name Under It must be on or off.")
+        return Request.failure(422, "Every Name Under It must be on or off.")
     end
     local result = first("SELECT add_dns_record($1::text, $2::inet, $3::boolean) AS outcome",
         { name, address, subdomains == true }):get("outcome")
     if result == "duplicate" then
-        return Auth.failure(409, "That name and address are already held.")
+        return Request.failure(409, "That name and address are already held.")
     end
     if result ~= "added" then
-        return Auth.failure(409, "Remove a record before adding more than 500.")
+        return Request.failure(409, "Remove a record before adding more than 500.")
     end
-    return Auth.json(201, { name = name, address = address, subdomains = subdomains == true, server = service })
+    return Request.json(201, { name = name, address = address, subdomains = subdomains == true, server = service })
 end
 
 local function remove(req, whole_name_allowed)
     local name, message = canonical_name(req:param("name"))
-    if not name then return Auth.failure(422, message) end
+    if not name then return Request.failure(422, message) end
     local input = req:param("address")
     local count
     if input ~= nil or not whole_name_allowed then
         local address = canonical_address(input)
-        if not address then return Auth.failure(422, address_error) end
+        if not address then return Request.failure(422, address_error) end
         count = sql.exec("DELETE FROM records WHERE name = $1 AND address = $2::inet", { name, address })
     else
         count = sql.exec("DELETE FROM records WHERE name = $1", { name })
     end
-    if count == 0 then return Auth.failure(404, "There is no such record.") end
-    return Auth.json(200, { removed = count, server = service })
+    if count == 0 then return Request.failure(404, "There is no such record.") end
+    return Request.json(200, { removed = count, server = service })
 end
 
 local function save_settings(req, field)
-    local body, failure = Auth.body(req)
+    local body, failure = Request.body(req)
     if not body then return failure end
     local input = body:get("value")
     if field == "port" then
         local value = trim(input)
         local number = value:match("^%d+$") and tonumber(value)
         if not number or number < 1 or number > 65535 then
-            return Auth.failure(422, "A number from 1 to 65535.")
+            return Request.failure(422, "A number from 1 to 65535.")
         end
         sql.exec("UPDATE settings SET port = $1 WHERE singleton", { number })
     elseif field == "upstream" then
         if type(input) ~= "string" or #input > 400 then
-            return Auth.failure(422, "Use at most 400 characters for upstream servers.")
+            return Request.failure(422, "Use at most 400 characters for upstream servers.")
         end
         local addresses, seen = {}, {}
         for piece in input:gmatch("[^,%s]+") do
             local address = canonical_address(piece)
             if not address then
-                return Auth.failure(422, "Not an IP address: " .. piece .. ".")
+                return Request.failure(422, "Not an IP address: " .. piece .. ".")
             end
             if not seen[address] then
-                if #addresses == 8 then return Auth.failure(422, "Use at most 8 upstream servers.") end
+                if #addresses == 8 then return Request.failure(422, "Use at most 8 upstream servers.") end
                 table.insert(addresses, address)
                 seen[address] = true
             end
         end
         sql.exec("UPDATE settings SET upstream = $1 WHERE singleton", { table.concat(addresses, ", ") })
     elseif field == "log_every" then
-        if type(input) ~= "boolean" then return Auth.failure(422, "Logging must be on or off.") end
+        if type(input) ~= "boolean" then return Request.failure(422, "Logging must be on or off.") end
         sql.exec("UPDATE settings SET log_every = $1 WHERE singleton", { input })
     else
-        return Auth.failure(404, "There is no such setting.")
+        return Request.failure(404, "There is no such setting.")
     end
     return board()
 end
 
 http.on_request(function(req)
     if req.method == "GET" and req.path == "/api/health" then
-        return Auth.json(200, { status = "ok", readiness = "partial", capability = service })
+        return Request.json(200, { status = "ok", readiness = "partial", capability = service })
     end
     local agent = req.path == "/api/agent/records"
     local setting = req.path:match("^/api/settings/([a-z_]+)$")
     local known = agent or setting or req.path == "/api/board" or req.path == "/api/records"
-    if not known then return Auth.failure(404, "There is no such operation.") end
-    local authorized, denied = Auth.check(req, agent and "AGENT_TOKEN_SHA256" or "ADMIN_TOKEN_SHA256")
-    if not authorized then return denied end
+    if not known then return Request.failure(404, "There is no such operation.") end
+    local accepted, denied = Request.accepts(req)
+    if not accepted then return denied end
     setup()
     if req.method == "GET" and (agent or req.path == "/api/board") then return board(agent) end
     if req.method == "POST" and (agent or req.path == "/api/records") then return add(req) end
     if req.method == "DELETE" and (agent or req.path == "/api/records") then return remove(req, agent) end
     if req.method == "PUT" and setting then return save_settings(req, setting) end
-    return Auth.failure(405, "There is no such operation for this method.")
+    return Request.failure(405, "There is no such operation for this method.")
 end)

@@ -1,5 +1,5 @@
 import './uikit.js';
-import { api, escape, icon, setAccessCode } from './common.js';
+import { api, escape, icon } from './common.js';
 
 const workspace = document.querySelector('#workspace');
 const sidebar = document.querySelector('#sidebar');
@@ -17,7 +17,6 @@ const sections = [
 const compact = matchMedia('(max-width: 699px)');
 const settingDrafts = new Map();
 let board;
-let needsCode = false;
 let boardProblem = '';
 let session = 0;
 let section = 'names';
@@ -52,25 +51,13 @@ function nav(isDrawer) {
 
 function toolbar(add = false) {
   return `<header class="toolbar">${button('drawer', 'DNS navigation', 'back', 'sidebar-toggle')}
-    <div class="toolbar-actions">${needsCode ? button('lock', 'Lock DNS', 'lock', 'lock-dns') : ''}
+    <div class="toolbar-actions">
     ${add ? button('add', 'Add Name', 'add', 'add-name') : ''}</div></header>`;
 }
 
 function accessView() {
-  if (!needsCode) {
-    primary.innerHTML = `<section class="access"><h1>DNS</h1><p role="status">${escape(boardProblem || 'Loading names…')}</p>
-      ${boardProblem ? '<button type="button" class="button" data-action="retry-board">Retry</button>' : ''}</section>`;
-    return;
-  }
-  primary.innerHTML = `<div class="access"><h1>DNS</h1>
-    <form id="unlock-form" data-testid="unlock-form">
-      <h2>DNS is locked</h2><p>Enter the application access code to open names and settings.</p>
-      <label for="access-code">Application access code</label>
-      <input id="access-code" data-testid="access-code" name="code" type="password" required pattern="[0-9a-fA-F]{64}"
-        autocomplete="off" spellcheck="false" aria-describedby="unlock-error">
-      <button class="button primary" data-testid="unlock-dns" type="submit">Unlock DNS</button>
-      <p id="unlock-error" class="error" role="alert"></p>
-    </form></div>`;
+  primary.innerHTML = `<section class="access"><h1>DNS</h1><p role="status">${escape(boardProblem || 'Loading names…')}</p>
+    ${boardProblem ? '<button type="button" class="button" data-action="retry-board">Retry</button>' : ''}</section>`;
 }
 
 function namesView() {
@@ -164,7 +151,7 @@ function settingsView() {
 }
 
 function render() {
-  workspace.dataset.section = board ? section : 'locked';
+  workspace.dataset.section = board ? section : 'unavailable';
   sidebar.hidden = !board;
   if (!board) { accessView(); return; }
   sidebar.innerHTML = nav(false);
@@ -180,10 +167,9 @@ function render() {
   renderDetail();
 }
 
-function lock(message = '') {
-  needsCode = true;
+function clearBoard(message) {
+  boardProblem = message;
   session += 1;
-  setAccessCode('');
   board = undefined;
   section = 'names';
   selected = '';
@@ -199,8 +185,6 @@ function lock(message = '') {
   detail.hidden = true;
   workspace.classList.remove('detail-open');
   render();
-  primary.querySelector('#unlock-error').textContent = message;
-  primary.querySelector('#access-code').focus();
 }
 
 function openEditor() {
@@ -318,7 +302,7 @@ function setBusy(value) {
 }
 
 function routeFailure(error) {
-  if (error.status === 401) lock(error.message);
+  if (error.status === 401) clearBoard(error.message);
   else announce(error.message);
 }
 
@@ -413,7 +397,6 @@ document.addEventListener('click', event => {
   switch (target.dataset.action) {
     case 'drawer': drawer.innerHTML = nav(true); drawer.showModal(); break;
     case 'close-drawer': drawer.close(); break;
-    case 'lock': if (!busy) lock(); break;
     case 'back': {
       const key = selected;
       selected = '';
@@ -520,26 +503,6 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.target;
   if (busy || form.matches('.search')) return;
-  if (form.id === 'unlock-form') {
-    setBusy(true);
-    const button = form.querySelector('button');
-    button.disabled = true;
-    setAccessCode(form.elements.code.value);
-    form.reset();
-    try {
-      board = await api('board');
-      render();
-      primary.querySelector('h1').focus();
-    } catch (error) {
-      setAccessCode('');
-      form.querySelector('#unlock-error').textContent = error.message;
-      form.elements.code.focus();
-    } finally {
-      button.disabled = false;
-      setBusy(false);
-    }
-    return;
-  }
   const adding = form.id === 'record-form';
   if (!adding && !form.matches('.setting-form')) return;
   const { setting } = form.dataset;
@@ -571,7 +534,7 @@ document.addEventListener('submit', async event => {
       announce('Setting saved.');
     }
   } catch (error) {
-    if (error.status === 401) lock(error.message);
+    if (error.status === 401) clearBoard(error.message);
     else {
       if (setting) settingDrafts.set(setting, { value: form.elements.value.value, error: error.message });
       else form.dataset.refusal = error.message;
@@ -588,7 +551,6 @@ async function openBoard() {
   try {
     board = await api('board');
   } catch (error) {
-    needsCode = error.status === 401;
     boardProblem = error.message;
   }
   render();

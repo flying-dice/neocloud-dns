@@ -6,7 +6,7 @@ import re
 
 from playwright.sync_api import expect, sync_playwright
 
-from fixture import ADMIN, AGENT, NEW_V6, OTHER, SERVER, WILDCARD, WRONG, Preview, serve
+from fixture import NEW_V6, OTHER, SERVER, WILDCARD, Preview, serve
 
 WIDE = {"width": 1100, "height": 780}
 COMPACT = {"width": 360, "height": 420}
@@ -40,52 +40,16 @@ def tab_to(page, control):
     expect(control).to_be_focused()
 
 
-def unlock(page, code=ADMIN):
-    access = page.locator("#access-code")
-    expect(access).to_be_editable()
-    tab_to(page, access)
-    access.fill(code)
-    access.press("Enter")
-    if code == ADMIN:
-        expect(row(page, WILDCARD)).to_be_visible()
-
-
-def locked(page):
-    expect(page.locator("#access-code")).to_be_visible()
-    expect(page.get_by_text(WILD_NAME, exact=True)).to_have_count(0)
-    assert page.evaluate("() => !localStorage.length && !sessionStorage.length")
-
-
 def check_access(page, url, _fixture):
     page.goto(url)
     expect(page).to_have_url(url + "/")
-    locked(page)
-    for denied_code in (AGENT, WRONG):
-        with page.expect_response(lambda response: response.url.endswith("/api/board") and response.status == 401):
-            unlock(page, denied_code)
-        expect(page.get_by_role("alert")).to_contain_text(re.compile("code", re.I))
-        locked(page)
-    unlock(page)
-    expect(row(page, OTHER)).to_be_visible()
+    expect(row(page, WILDCARD)).to_be_visible()
+    expect(page.locator("input[type=password]")).to_have_count(0)
     tab_to(page, row(page, WILDCARD))
     row(page, WILDCARD).press("Enter")
     expect(page.get_by_test_id("record-detail")).to_contain_text(WILD_NAME)
-    lock = action(page, "lock")
-    tab_to(page, lock)
-    lock.press("Enter")
-    locked(page)
-    expect(page.get_by_test_id("record-detail")).to_have_count(0)
-    unlock(page)
     page.reload()
-    locked(page)
-
-
-def check_private_tailnet(page, url, fixture):
-    fixture.private_tailnet = True
-    page.goto(url + "/")
-    expect(row(page, WILDCARD)).to_be_visible()
-    expect(action(page, "lock")).to_have_count(0)
-    expect(page.locator("input[type=password]")).to_have_count(0)
+    expect(row(page, OTHER)).to_be_visible()
 
 
 def no_overflow(page):
@@ -96,7 +60,6 @@ def no_overflow(page):
 
 def check_compact(page, url, _fixture):
     page.goto(url + "/")
-    unlock(page)
     assert page.evaluate("() => matchMedia('(prefers-color-scheme: dark)').matches")
     color = "() => getComputedStyle(document.documentElement).getPropertyValue('--ground')"
     dark = page.evaluate(color)
@@ -140,7 +103,6 @@ def check_compact(page, url, _fixture):
 
 def check_records(page, url, fixture):
     page.goto(url + "/")
-    unlock(page)
     search = page.get_by_role("searchbox")
     search.fill("missing.example.test")
     action(page, "add").click()
@@ -185,7 +147,6 @@ def check_records(page, url, fixture):
 
 def check_settings(page, url, fixture):
     page.goto(url + "/")
-    unlock(page)
     assert page.evaluate("() => matchMedia('(prefers-color-scheme: light)').matches")
     navigate(page, "overview")
     expect(page.locator("#primary")).to_contain_text(SERVER["problem"])
@@ -232,7 +193,6 @@ def check_settings(page, url, fixture):
     expect(page.locator("#log-every")).to_be_checked()
     expect.poll if False else None
     page.reload()
-    unlock(page)
     navigate(page, "settings")
     expect(port).to_have_value("5353")
     expect(upstream).to_have_value("2001:db8::53, 198.51.100.53")
@@ -284,7 +244,7 @@ def main():
     with sync_playwright() as playwright:
         browser = getattr(playwright, args.browser).launch(executable_path=args.executable)
         try:
-            for check in (check_access, check_private_tailnet, check_compact, check_records, check_settings):
+            for check in (check_access, check_compact, check_records, check_settings):
                 compact = check == check_compact
                 run_case(browser, args.public_dir, check, COMPACT if compact else WIDE, "dark" if compact else "light")
         finally:
