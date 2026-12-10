@@ -30,7 +30,7 @@ let feedbackTimer;
 const keyOf = ({ name, address }) => name + '|' + address;
 const current = () => board?.records.find(row => keyOf(row) === selected);
 const button = (action, label, glyph, testId = action) =>
-  `<button class="round" type="button" data-action="${action}" data-testid="${testId}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`;
+  `<button class="round" type="button" tabindex="0" data-action="${action}" data-testid="${testId}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`;
 
 function announce(message) {
   clearTimeout(feedbackTimer);
@@ -43,7 +43,7 @@ function nav(isDrawer) {
   return `<header class="sidebar-heading"><h2>DNS</h2>
     ${isDrawer ? button('close-drawer', 'Close navigation', 'close') : ''}</header>
     <nav aria-label="Sections">${sections.map(([id, title, glyph]) =>
-      `<button type="button" data-screen="${id}" data-testid="nav-${id}" ${id === section ? 'aria-current="page"' : ''}>
+      `<button type="button" tabindex="0" data-screen="${id}" data-testid="nav-${id}" ${id === section ? 'aria-current="page"' : ''}>
         ${icon(glyph)}<span>${title}${id === 'overview' ? '<small class="service-state">Service unavailable</small>' : ''}</span>
       </button>`).join('')}</nav>`;
 }
@@ -87,7 +87,7 @@ function renderNames() {
     + found.length + (found.length === 1 ? ' address' : ' addresses');
   const rows = document.querySelector('#name-rows');
   rows.innerHTML = found.length ? '<ul class="records">' + found.map(row => `<li>
-    <button type="button" class="record-choice" data-testid="record-row" data-record="${escape(keyOf(row))}"
+    <button type="button" tabindex="0" class="record-choice" data-testid="record-row" data-record="${escape(keyOf(row))}"
       ${keyOf(row) === selected ? 'aria-current="true"' : ''}>
       <span class="glyph">${icon(row.subdomains ? 'dns' : 'record')}</span>
       <span class="record-label"><strong>${escape(row.name)}</strong><span class="mono">${escape(row.address)}</span>
