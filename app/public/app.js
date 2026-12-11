@@ -57,7 +57,12 @@ function setNavigation(open, moveFocus = true) {
   toggle?.setAttribute('aria-expanded', String(open));
   primary.inert = detail.inert = open;
   sidebar.inert = !open && !wide.matches;
-  if (moveFocus) (open ? sidebar.querySelector('[aria-current]') : toggle)?.focus();
+  if (moveFocus) (open ? sidebar.querySelector('[aria-current]') : navigationReturnTarget())?.focus();
+}
+
+function navigationReturnTarget() {
+  if (compact.matches && current()) return detail.querySelector('h2');
+  return primary.querySelector('[data-action="drawer"]');
 }
 
 function toolbar(add = false) {
@@ -511,10 +516,10 @@ observeWorkspaceBreakpointFocus(workspace, {
   onChange(breakpoint) {
     if (breakpoint === wide) setNavigation(false, false);
   },
-  fallback() {
+  fallback(previousFocus) {
+    if (previousFocus.matches('[data-action="back"]')) return detail.querySelector('h2');
     if (wide.matches) return sidebar.querySelector('h2');
-    if (compact.matches && current()) return detail.querySelector('h2');
-    return primary.querySelector('[data-action="drawer"]');
+    return navigationReturnTarget();
   },
 });
 document.addEventListener('keydown', event => {

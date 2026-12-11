@@ -126,6 +126,20 @@ def check_responsive_focus(page, url, _fixture):
     page.set_viewport_size(TABLET)
     expect(title).to_be_focused()
 
+    detail_title = page.get_by_test_id("record-title")
+    detail_back = page.get_by_test_id("back-to-names")
+    for close in ("Escape", "Enter"):
+        page.set_viewport_size(tablet)
+        row(page, WILDCARD).press("Enter")
+        opener.press("Enter")
+        page.set_viewport_size(COMPACT)
+        back.press(close)
+        expect(detail_title).to_be_focused()
+
+        detail_back.focus()
+        page.set_viewport_size(TABLET)
+        expect(detail_title).to_be_focused()
+
 
 def check_records(page, url, fixture):
     page.goto(url + "/")
