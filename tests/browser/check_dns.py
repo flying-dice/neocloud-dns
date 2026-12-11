@@ -104,6 +104,29 @@ def check_compact(page, url, _fixture):
     no_overflow(page)
 
 
+def check_responsive_focus(page, url, _fixture):
+    tablet = {"width": 834, "height": 900}
+    page.set_viewport_size(tablet)
+    page.goto(url + "/")
+    opener = page.get_by_test_id("sidebar-toggle")
+    back = page.get_by_test_id("sidebar-close")
+    title = page.get_by_test_id("sidebar").get_by_role("heading", name="DNS")
+
+    opener.press("Enter")
+    tab_to(page, back)
+    page.keyboard.press("Enter")
+    expect(opener).to_be_focused()
+    page.set_viewport_size(TABLET)
+    expect(title).to_be_focused()
+    page.set_viewport_size(tablet)
+    expect(opener).to_be_focused()
+
+    opener.press("Enter")
+    tab_to(page, back)
+    page.set_viewport_size(TABLET)
+    expect(title).to_be_focused()
+
+
 def check_records(page, url, fixture):
     page.goto(url + "/")
     search = page.get_by_role("searchbox")
@@ -288,7 +311,7 @@ def main():
     with sync_playwright() as playwright:
         browser = getattr(playwright, args.browser).launch(executable_path=args.executable)
         try:
-            for check in (check_access, check_compact, check_records, check_settings):
+            for check in (check_access, check_compact, check_responsive_focus, check_records, check_settings):
                 compact = check == check_compact
                 run_case(browser, args.public_dir, check, COMPACT if compact else WIDE, "dark" if compact else "light")
             run_case(browser, args.public_dir, check_access, WIDE, "light", mount=MOUNT + "@preview")

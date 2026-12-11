@@ -1,4 +1,4 @@
-import './uikit.js';
+import { observeWorkspaceBreakpointFocus } from './uikit.js';
 import { api, escape, icon } from './common.js';
 
 const workspace = document.querySelector('#workspace');
@@ -506,10 +506,16 @@ document.addEventListener('change', async event => {
 });
 
 document.querySelector('#scrim').addEventListener('click', () => setNavigation(false));
-wide.addEventListener('change', () => {
-  const hadNavigationFocus = sidebar.contains(document.activeElement);
-  setNavigation(false, false);
-  if (!wide.matches && hadNavigationFocus) primary.querySelector('[data-action="drawer"]')?.focus();
+observeWorkspaceBreakpointFocus(workspace, {
+  breakpoints: [wide, compact],
+  onChange(breakpoint) {
+    if (breakpoint === wide) setNavigation(false, false);
+  },
+  fallback() {
+    if (wide.matches) return sidebar.querySelector('h2');
+    if (compact.matches && current()) return detail.querySelector('h2');
+    return primary.querySelector('[data-action="drawer"]');
+  },
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && workspace.classList.contains('show-primary')) {
