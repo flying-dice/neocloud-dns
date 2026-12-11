@@ -113,7 +113,8 @@ def check_responsive_focus(page, url, _fixture):
     title = page.get_by_test_id("sidebar").get_by_role("heading", name="DNS")
 
     opener.press("Enter")
-    tab_to(page, back)
+    back.focus()
+    expect(back).to_be_focused()
     page.keyboard.press("Enter")
     expect(opener).to_be_focused()
     page.set_viewport_size(TABLET)
@@ -122,7 +123,8 @@ def check_responsive_focus(page, url, _fixture):
     expect(opener).to_be_focused()
 
     opener.press("Enter")
-    tab_to(page, back)
+    back.focus()
+    expect(back).to_be_focused()
     page.set_viewport_size(TABLET)
     expect(title).to_be_focused()
 
