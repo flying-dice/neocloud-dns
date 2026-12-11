@@ -13,24 +13,24 @@ MOUNT = "/apps/dns"
 
 
 @contextmanager
-def serve(public_dir, api):
+def serve(public_dir, api, mount=MOUNT):
     class Handler(SimpleHTTPRequestHandler):
         def translate_path(self, path):
-            return super().translate_path(path.removeprefix(MOUNT))
+            return super().translate_path(path.removeprefix(mount))
 
         def log_message(self, *_):
             pass
 
         def dispatch(self):
             path = urlsplit(self.path).path
-            if self.command == "GET" and path in (MOUNT, f"{MOUNT}/"):
+            if self.command == "GET" and path in (mount, f"{mount}/"):
                 # The installed app serves both forms directly.
-                self.path = f"{MOUNT}/index.html"
+                self.path = f"{mount}/index.html"
                 return super().do_GET()
-            if path.startswith(f"{MOUNT}/api/"):
+            if path.startswith(f"{mount}/api/"):
                 size = int(self.headers.get("Content-Length", "0"))
                 data = json.loads(self.rfile.read(size)) if size else None
-                status, result = api.reply(self.command, self.path.removeprefix(MOUNT), data, self.headers.get("Authorization"))
+                status, result = api.reply(self.command, self.path.removeprefix(mount), data, self.headers.get("Authorization"))
                 body = json.dumps(result).encode("utf-8") if result is not None else b""
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -39,7 +39,7 @@ def serve(public_dir, api):
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if self.command == "GET" and path.startswith(f"{MOUNT}/"):
+            if self.command == "GET" and path.startswith(f"{mount}/"):
                 return super().do_GET()
             self.send_error(404)
 
@@ -49,7 +49,7 @@ def serve(public_dir, api):
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            yield f"http://127.0.0.1:{server.server_port}{MOUNT}"
+            yield f"http://127.0.0.1:{server.server_port}{mount}"
         finally:
             server.shutdown()
             thread.join()

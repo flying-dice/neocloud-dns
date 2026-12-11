@@ -6,7 +6,7 @@ import re
 
 from playwright.sync_api import expect, sync_playwright
 
-from fixture import APPROVED_RECORDS, ARCHIVE_V4, ARCHIVE_V6, NEW_V6, OTHER, SERVER, WILDCARD, Preview, serve
+from fixture import APPROVED_RECORDS, ARCHIVE_V4, ARCHIVE_V6, MOUNT, NEW_V6, OTHER, SERVER, WILDCARD, Preview, serve
 
 WIDE = {"width": 1100, "height": 780}
 COMPACT = {"width": 360, "height": 420}
@@ -42,8 +42,10 @@ def tab_to(page, control):
 
 
 def check_access(page, url, _fixture):
-    page.goto(url)
-    expect(page).to_have_url(url + "/")
+    state = "?view=all%20names#list"
+    with page.expect_response(lambda response: response.url == url + "/uikit.css" and response.ok):
+        page.goto(url + state)
+    expect(page).to_have_url(url + "/" + state)
     expect(row(page, WILDCARD)).to_be_visible()
     expect(page.locator("input[type=password]")).to_have_count(0)
     tab_to(page, row(page, WILDCARD))
@@ -243,9 +245,9 @@ def check_settings(page, url, fixture):
     }
 
 
-def run_case(browser, public, check, viewport, theme, records=None):
+def run_case(browser, public, check, viewport, theme, records=None, *, mount=MOUNT):
     fixture = Preview() if records is None else Preview(records)
-    with serve(public, fixture) as url:
+    with serve(public, fixture, mount) as url:
         context = browser.new_context(viewport=viewport, color_scheme=theme, has_touch=viewport == COMPACT,
                                       service_workers="block")
         page = context.new_page()
@@ -253,7 +255,8 @@ def run_case(browser, public, check, viewport, theme, records=None):
         errors = []
 
         def limit_network(route):
-            if route.request.url == url or route.request.url.startswith(url + "/"):
+            requested = route.request.url.split("?", 1)[0]
+            if requested == url or requested.startswith(url + "/"):
                 route.continue_()
             else:
                 blocked.append(route.request.url)
@@ -288,6 +291,7 @@ def main():
             for check in (check_access, check_compact, check_records, check_settings):
                 compact = check == check_compact
                 run_case(browser, args.public_dir, check, COMPACT if compact else WIDE, "dark" if compact else "light")
+            run_case(browser, args.public_dir, check_access, WIDE, "light", mount=MOUNT + "@preview")
             for viewport in (WIDE, TABLET, COMPACT):
                 run_case(browser, args.public_dir, check_other_addresses, viewport, "light", APPROVED_RECORDS)
         finally:
