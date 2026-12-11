@@ -5,7 +5,6 @@ const workspace = document.querySelector('#workspace');
 const sidebar = document.querySelector('#sidebar');
 const primary = document.querySelector('#primary');
 const detail = document.querySelector('#detail');
-const drawer = document.querySelector('#drawer');
 const editor = document.querySelector('#edit-popup');
 const discard = document.querySelector('#discard-popup');
 const feedback = document.querySelector('#feedback');
@@ -14,7 +13,8 @@ const sections = [
   ['overview', 'Overview', 'overview'], ['names', 'Names', 'dns'],
   ['log', 'Log', 'log'], ['settings', 'Settings', 'config'],
 ];
-const compact = matchMedia('(max-width: 699px)');
+const compact = matchMedia('(width < 700px)');
+const wide = matchMedia('(width >= 900px)');
 const settingDrafts = new Map();
 let board;
 let boardProblem = '';
@@ -30,8 +30,9 @@ let feedbackTimer;
 
 const keyOf = ({ name, address }) => name + '|' + address;
 const current = () => board?.records.find(row => keyOf(row) === selected);
-const button = (action, label, glyph, testId = action) =>
-  `<button class="round" type="button" tabindex="0" data-action="${action}" data-testid="${testId}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`;
+const button = (action, label, glyph, testId = action, placement = '') =>
+  `<button class="ui-toolbar-icon ui-toolbar-icon--glass ${placement}" type="button" data-action="${action}" data-testid="${testId}" aria-label="${label}" title="${label}"
+    ${action === 'drawer' ? 'aria-controls="sidebar" aria-expanded="false"' : ''}>${icon(glyph)}</button>`;
 
 function announce(message) {
   clearTimeout(feedbackTimer);
@@ -40,17 +41,27 @@ function announce(message) {
   feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 3500);
 }
 
-function nav(isDrawer) {
-  return `<header class="sidebar-heading"><h2>DNS</h2>
-    ${isDrawer ? button('close-drawer', 'Close navigation', 'close') : ''}</header>
+function nav() {
+  return `<header class="sidebar-heading"><h2 tabindex="-1">DNS</h2>
+    ${button('close-drawer', 'Back to DNS', 'back', 'sidebar-close', 'ui-workspace-primary-back ui-workspace-compact-toggle')}</header>
     <nav aria-label="Sections">${sections.map(([id, title, glyph]) =>
-      `<button type="button" tabindex="0" data-screen="${id}" data-testid="nav-${id}" ${id === section ? 'aria-current="page"' : ''}>
+      `<button type="button" class="ui-list-row ui-list-row--sidebar" data-screen="${id}" data-testid="nav-${id}" ${id === section ? 'aria-current="page"' : ''}>
         ${icon(glyph)}<span>${title}${id === 'overview' ? '<small class="service-state">Service unavailable</small>' : ''}</span>
       </button>`).join('')}</nav>`;
 }
 
+function setNavigation(open, moveFocus = true) {
+  open = open && !wide.matches;
+  workspace.classList.toggle('show-primary', open);
+  const toggle = primary.querySelector('[data-action="drawer"]');
+  toggle?.setAttribute('aria-expanded', String(open));
+  primary.inert = detail.inert = open;
+  sidebar.inert = !open && !wide.matches;
+  if (moveFocus) (open ? sidebar.querySelector('[aria-current]') : toggle)?.focus();
+}
+
 function toolbar(add = false) {
-  return `<header class="toolbar">${button('drawer', 'DNS navigation', 'back', 'sidebar-toggle')}
+  return `<header class="toolbar">${button('drawer', 'DNS navigation', 'back', 'sidebar-toggle', 'ui-workspace-toggle')}
     <div class="toolbar-actions">
     ${add ? button('add', 'Add Name', 'add', 'add-name') : ''}</div></header>`;
 }
@@ -66,7 +77,7 @@ function namesView() {
     <form class="search" role="search">
       <span class="search-icon">${icon('search')}</span>
       <input id="search" data-testid="search-names" aria-label="Search names" type="search" placeholder="Search names" value="${escape(query)}">
-      <button class="round" type="button" aria-label="Clear search" data-action="clear" hidden>${icon('close')}</button>
+      <button class="ui-toolbar-icon" type="button" aria-label="Clear search" data-action="clear" data-testid="clear-search" hidden>${icon('close')}</button>
     </form>
     <div id="undo-area"></div><div id="name-rows" data-testid="name-rows"></div></div>`;
 }
@@ -80,8 +91,8 @@ function renderNames() {
   count.textContent = names + (names === 1 ? ' name, ' : ' names, ')
     + found.length + (found.length === 1 ? ' address' : ' addresses');
   const rows = document.querySelector('#name-rows');
-  rows.innerHTML = found.length ? '<ul class="records">' + found.map(row => `<li>
-    <button type="button" tabindex="0" class="record-choice" data-testid="record-row" data-record="${escape(keyOf(row))}"
+  rows.innerHTML = found.length ? '<ul class="records ui-list ui-list--spaced">' + found.map(row => `<li>
+    <button type="button" tabindex="0" class="record-choice ui-list-row ui-list-row--sidebar" data-testid="record-row" data-record="${escape(keyOf(row))}"
       ${keyOf(row) === selected ? 'aria-current="true"' : ''}>
       <span class="glyph">${icon(row.subdomains ? 'dns' : 'record')}</span>
       <span class="record-label"><strong>${escape(row.name)}</strong><span class="mono">${escape(row.address)}</span>
@@ -99,7 +110,7 @@ function renderNames() {
 
 function renderDetail() {
   const row = current();
-  workspace.classList.toggle('detail-open', Boolean(row));
+  workspace.classList.toggle('show-detail', Boolean(row));
   detail.hidden = section !== 'names';
   if (detail.hidden) { detail.replaceChildren(); return; }
   if (!row) {
@@ -108,7 +119,7 @@ function renderDetail() {
   }
   const others = board.records.filter(item => item.name === row.name && keyOf(item) !== keyOf(row));
   const answers = [row.name, ...(row.subdomains ? ['*.' + row.name] : [])];
-  detail.innerHTML = `<header class="toolbar detail-back">${button('back', 'Names', 'back', 'back-to-names')}</header>
+  detail.innerHTML = `<header class="toolbar detail-back ui-workspace-detail-back">${button('back', 'Names', 'back', 'back-to-names')}</header>
     <div class="detail-pane" data-testid="record-detail">
       <span class="glyph hero">${icon(row.subdomains ? 'dns' : 'record')}</span>
       <h2 tabindex="-1">${escape(row.name)}</h2><p class="muted">Address record</p>
@@ -151,10 +162,11 @@ function settingsView() {
 }
 
 function render() {
-  workspace.dataset.section = board ? section : 'unavailable';
   sidebar.hidden = !board;
+  workspace.classList.toggle('ui-workspace--hide-primary', !board);
+  workspace.classList.toggle('ui-workspace--no-detail', !board || section !== 'names');
   if (!board) { accessView(); return; }
-  sidebar.innerHTML = nav(false);
+  sidebar.innerHTML = nav();
   if (section === 'names') primary.innerHTML = namesView();
   else if (section === 'settings') primary.innerHTML = settingsView();
   else primary.innerHTML = toolbar() + `<div class="pane">
@@ -165,6 +177,7 @@ function render() {
   primary.querySelectorAll('.setting-form').forEach(updateSetting);
   renderNames();
   renderDetail();
+  setNavigation(false, false);
 }
 
 function clearBoard(message) {
@@ -180,10 +193,11 @@ function clearBoard(message) {
   clearTimeout(feedbackTimer);
   feedback.hidden = true;
   feedback.replaceChildren();
-  for (const dialog of [discard, editor, drawer]) dialog.close();
-  for (const node of [sidebar, detail, editor, drawer]) node.replaceChildren();
+  setNavigation(false, false);
+  for (const dialog of [discard, editor]) dialog.close();
+  for (const node of [sidebar, detail, editor]) node.replaceChildren();
   detail.hidden = true;
-  workspace.classList.remove('detail-open');
+  workspace.classList.remove('show-detail');
   render();
 }
 
@@ -196,7 +210,7 @@ function openEditor() {
       <input id="record-address" data-testid="record-address" name="address" autocapitalize="none" maxlength="45" aria-describedby="record-error" required>
       <label class="toggle-row">Every Name Under It<input type="checkbox" name="subdomains" role="switch"></label>
       <p class="error form-error" id="record-error" role="alert"></p>
-      <div class="actions"><button class="button" type="button" data-action="cancel">Cancel</button>
+      <div class="actions ui-sheet-actions"><button class="button" type="button" data-action="cancel" data-testid="cancel-record">Cancel</button>
       <button class="button primary" type="submit" data-testid="save-record" disabled>Add</button></div>
     </form>`;
   editor.showModal();
@@ -382,7 +396,6 @@ document.addEventListener('click', event => {
     if (busy) return;
     section = target.dataset.screen;
     selected = '';
-    drawer.close();
     render();
     primary.querySelector('h1').focus();
     return;
@@ -395,8 +408,8 @@ document.addEventListener('click', event => {
     return;
   }
   switch (target.dataset.action) {
-    case 'drawer': drawer.innerHTML = nav(true); drawer.showModal(); break;
-    case 'close-drawer': drawer.close(); break;
+    case 'drawer': setNavigation(true); break;
+    case 'close-drawer': setNavigation(false); break;
     case 'back': {
       const key = selected;
       selected = '';
@@ -491,7 +504,17 @@ document.addEventListener('change', async event => {
   }
 });
 
+document.querySelector('#scrim').addEventListener('click', () => setNavigation(false));
+wide.addEventListener('change', () => {
+  const hadNavigationFocus = sidebar.contains(document.activeElement);
+  setNavigation(false, false);
+  if (!wide.matches && hadNavigationFocus) primary.querySelector('[data-action="drawer"]')?.focus();
+});
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && workspace.classList.contains('show-primary')) {
+    setNavigation(false);
+    return;
+  }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && undo && !editor.open && section === 'names'
     && !event.target.closest('input,textarea,[contenteditable]')) {
     event.preventDefault();

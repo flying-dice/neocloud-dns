@@ -40,18 +40,26 @@ h2 { letter-spacing: -.025em; }
 p { line-height: 1.48; }
 ui-window { display: block; }
 ui-image-view { display: inline-grid; width: 1.2em; height: 1.2em; flex: none; }
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; height: 100dvh; }
-#primary, #detail, #sidebar { min-width: 0; overflow: auto; }
-#sidebar, #detail { background: var(--side); }
-#sidebar, #detail, .detail-back { display: none; }
-.workspace.detail-open #primary { display: none; }
-.workspace.detail-open #detail, .workspace.detail-open .detail-back { display: block; }
-.toolbar { display: flex; align-items: center; justify-content: space-between; min-height: 66px; padding: 8px 15px; }
-.detail-back { padding-inline: 20px; }
+.ui-workspace {
+  --ui-workspace-primary-width: clamp(175px, 18.5vw, 280px);
+  --ui-workspace-list-width: clamp(280px, 32.25vw, 340px);
+  --ui-workspace-medium-list-width: clamp(280px, 34vw, 340px);
+  --ui-workspace-sidebar-surface: var(--side);
+  --ui-workspace-surface: var(--side);
+  --ui-workspace-separator: var(--line);
+}
+#primary, #detail, #sidebar { overflow: auto; }
+#primary { background: var(--ground); }
+#sidebar { padding: 14px 11px 20px; }
+.toolbar:not(.detail-back) { display: flex; align-items: center; justify-content: space-between; min-height: 66px; padding: 8px 15px; }
+.detail-back { align-items: center; min-height: 66px; padding-inline: 20px; }
 .toolbar-actions { margin-inline-start: auto; display: flex; gap: 8px; }
-.round { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent); background: var(--ground); color: var(--accent); }
-.round ui-image-view { width: 22px; height: 22px; }
+.ui-toolbar-icon--glass {
+  --ui-toolbar-glass-border: color-mix(in srgb, var(--line) 55%, transparent);
+  --ui-toolbar-glass-fill: var(--ground);
+  color: var(--accent);
+}
+.ui-toolbar-icon ui-image-view { width: 22px; height: 22px; }
 .pane { padding: 8px 15px 30px; }
 .detail-pane { padding: 14px 22px 30px; }
 .detail-pane h2 { font-size: clamp(24px, 3vw, 30px); line-height: 1.15; }
@@ -62,8 +70,6 @@ h1 + .muted, h2 + .muted { margin-top: 9px; }
 .sidebar-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 5px 14px; }
 .sidebar-heading h2 { font-size: 34px; }
 nav { display: grid; gap: 4px; }
-nav button { display: flex; align-items: flex-start; gap: 10px; text-align: start; min-height: 45px; padding: 12px;
-  border: 0; border-radius: 12px; background: transparent; }
 nav button[aria-current] { background: var(--tint); font-weight: 650; }
 .service-state { display: block; margin-top: 5px; color: var(--muted); font-size: 13px; }
 .service-state::before { display: inline-block; content: ''; width: 7px; height: 7px; margin-inline-end: 5px;
@@ -77,9 +83,8 @@ nav button[aria-current] { background: var(--tint); font-weight: 650; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search button { background: transparent; border: 0; }
 .records { list-style: none; padding: 0; }
-.record-choice { display: flex; align-items: flex-start; gap: 11px; width: 100%; padding: 0 10px; min-height: 55px;
-  border: 0; border-radius: 12px; background: transparent; text-align: start; }
-.record-choice[aria-current], .record-choice:hover { background: var(--tint); }
+.record-choice { align-items: flex-start; min-height: 55px; padding: 0 10px; }
+.record-choice[aria-current] { --ui-list-selection: var(--tint); --ui-list-selection-label: var(--ink); }
 .glyph { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; margin-block: 11px;
   color: var(--accent); background: var(--tint); border-radius: 10px; }
 .record-choice[aria-current] .glyph { background: color-mix(in srgb, var(--accent) 12%, var(--tint)); }
@@ -131,30 +136,17 @@ input:is([type="password"],[name="name"],[name="address"],[name="value"]) { disp
 .access h1 { margin-bottom: 18px; }
 .access p { margin: 7px 0 14px; color: var(--muted); }
 .access p.error { color: var(--danger); }
-dialog { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); width: 420px; border: 1px solid var(--line);
-  color: var(--ink); background: var(--surface); border-radius: 18px; padding: 18px; }
-dialog h2 { font-size: 22px; margin-bottom: 12px; }
-dialog::backdrop { background: rgb(0 0 0 / 45%); }
-dialog .actions { margin-top: 14px; justify-content: flex-end; }
-#drawer { width: min(310px, 86vw); height: 100dvh; max-height: none; padding: 14px; margin: 0; border-radius: 0; background: var(--side); }
-#drawer h2 { margin: 0; }
+dialog.ui-sheet {
+  --ui-sheet-label: var(--ink);
+  --ui-sheet-surface: var(--surface);
+  --ui-sheet-separator: var(--line);
+}
 #feedback { position: fixed; z-index: 2; bottom: 20px; left: 50%; transform: translateX(-50%); width: max-content;
   max-width: calc(100vw - 28px); padding: 10px 16px; background: var(--ink); color: var(--ground); border-radius: 22px; }
-@media (max-width: 699px) {
-  #edit-popup, #discard-popup { margin-block: auto 12px; }
-  .record-choice { min-height: 56px; }
-  .record-label strong { font-size: 16px; }
-}
-@media (min-width: 700px) {
-  .workspace[data-section="names"] { grid-template-columns: minmax(275px, 2fr) minmax(0, 3fr); }
-  .workspace[data-section="names"] :is(#primary, #detail) { display: block; }
-  #detail { border-inline-start: 1px solid var(--line); }
-  .workspace.detail-open .detail-back, .row-chevron { display: none; }
+@media (width >= 700px) {
+  .row-chevron { display: none; }
   .detail-pane { padding-block-start: 33px; }
 }
-@media (min-width: 900px) {
-  .workspace[data-section="names"] { grid-template-columns: clamp(175px, 18.6vw, 230px) minmax(280px, 2fr) minmax(0, 3.1fr); }
-  .workspace:not([data-section="names"], [data-section="locked"]) { grid-template-columns: clamp(175px, 18.6vw, 230px) minmax(0, 1fr); }
-  #sidebar { display: block; padding: 60px 11px 20px; border-inline-end: 1px solid var(--line); }
-  [data-action="drawer"] { display: none; }
+@media (width >= 900px) {
+  #sidebar { padding-block-start: 60px; }
 }

@@ -20,7 +20,7 @@ def action(page, name):
 def navigate(page, name, *, touch=False):
     if touch:
         action(page, "drawer").tap()
-    target = page.locator("#drawer" if touch else "#sidebar").get_by_test_id(f"nav-{name}")
+    target = page.get_by_test_id("sidebar").get_by_test_id(f"nav-{name}")
     if touch:
         target.tap()
     else:

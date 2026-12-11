@@ -8,22 +8,23 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xmpAoU8XNeC2IlKWzP3y+6sCqwrv/hb+121cqlGFdX8='; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'self'; object-src 'none'; base-uri 'none'">
   <title>DNS</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/apps/dns/uikit.css">
   <link rel="stylesheet" id="app-styles">
 </head>
 <body>
   <ui-window draws-system-chrome="false" tint-color="var(--accent)">
-    <main id="workspace" class="workspace" data-testid="workspace">
-      <aside id="sidebar" aria-label="DNS sidebar" hidden></aside>
-      <section id="primary" aria-label="DNS"></section>
-      <section id="detail" aria-label="DNS details" hidden></section>
+    <main id="workspace" class="ui-workspace ui-workspace--no-detail ui-workspace--hide-primary" data-testid="workspace">
+      <aside id="sidebar" class="ui-workspace-primary ui-workspace-pane" aria-label="DNS sidebar" data-testid="sidebar" hidden></aside>
+      <section id="primary" class="ui-workspace-list ui-workspace-pane" aria-label="DNS" data-testid="inventory"></section>
+      <section id="detail" class="ui-workspace-detail ui-workspace-pane" aria-label="DNS details" data-testid="inspector" hidden></section>
+      <div class="ui-workspace-scrim" id="scrim" aria-hidden="true" data-testid="sidebar-scrim"></div>
     </main>
-    <dialog id="drawer" aria-label="DNS navigation"></dialog>
-    <dialog id="edit-popup" aria-labelledby="edit-title"></dialog>
-    <dialog id="discard-popup" aria-labelledby="discard-title">
+    <dialog class="ui-sheet ui-sheet--form" id="edit-popup" aria-labelledby="edit-title"></dialog>
+    <dialog class="ui-sheet" id="discard-popup" aria-labelledby="discard-title">
       <h2 id="discard-title">Discard changes?</h2>
-      <div class="actions">
-        <button type="button" class="button danger" data-action="discard">Discard Changes</button>
-        <button type="button" class="button" data-action="keep" autofocus>Keep Editing</button>
+      <div class="actions ui-sheet-actions">
+        <button type="button" class="button danger" data-action="discard" data-testid="discard-changes">Discard Changes</button>
+        <button type="button" class="button" data-action="keep" data-testid="keep-editing" autofocus>Keep Editing</button>
       </div>
     </dialog>
     <div id="feedback" role="status" aria-live="polite" hidden></div>
