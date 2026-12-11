@@ -8,6 +8,14 @@ Feature: Browse, find and manage address records
     When I open a wildcard record by touch
     Then I can read both names it answers for, return to the list, and open Navigation without horizontal overflow
 
+  Scenario: Move between the saved addresses of a name
+    Given I have opened the wildcard address of a name that also has a separate IPv6 record
+    When I focus the other address and a background refresh adds an unrelated record
+    Then focus stays on the other address
+    When I activate the other address
+    Then the IPv6 answer is selected and the original address is available under Other addresses
+    And on a phone, returning to Names focuses the IPv6 row
+
   Scenario: Save canonical address records and retain refused drafts
     Given I have opened DNS
     When I enter a malformed address or submit a duplicate canonical name and address

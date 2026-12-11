@@ -62,14 +62,24 @@ SERVER = {
 WILDCARD = {"name": "host2.example.test", "address": "192.0.2.22", "subdomains": True}
 OTHER = {"name": "host10.example.test", "address": "2001:db8::10", "subdomains": False}
 NEW_V6 = "2001:db8::22"
+ARCHIVE_V4 = {"name": "archive.example.test", "address": "192.0.2.10", "subdomains": True}
+ARCHIVE_V6 = {"name": "archive.example.test", "address": "2001:db8::10", "subdomains": False}
+APPROVED_RECORDS = (
+    ARCHIVE_V4,
+    ARCHIVE_V6,
+    {"name": "gateway.example.test", "address": "192.0.2.1", "subdomains": False},
+    {"name": "printer.example.test", "address": "192.0.2.24", "subdomains": False},
+    {"name": "studio2.example.test", "address": "192.0.2.32", "subdomains": False},
+    {"name": "studio10.example.test", "address": "192.0.2.40", "subdomains": False},
+)
 
 
 class Preview:
     """Respond to the DNS preview HTTP contract using reserved data in memory."""
 
-    def __init__(self):
+    def __init__(self, records=(WILDCARD, OTHER)):
         self.lock = Lock()
-        self.records = {(row["name"], row["address"]): row.copy() for row in (WILDCARD, OTHER)}
+        self.records = {(row["name"], row["address"]): row.copy() for row in records}
         self.settings = {"port": 53, "upstream": "", "log_every": False}
         self.requests = []
         self.setting_refusal = None

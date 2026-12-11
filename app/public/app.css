@@ -109,7 +109,7 @@ nav button[aria-current] { background: var(--tint); font-weight: 650; }
   color: var(--accent); background: var(--tint); }
 .button.primary { color: var(--accent-ink); background: var(--accent); }
 .button.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 15%, var(--surface)); }
-.delete { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; }
+.delete { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; --ui-tint: var(--danger); }
 .advice { margin-top: 8px; font-size: 14px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .notice { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; border-radius: 12px;

@@ -91,7 +91,7 @@ function renderNames() {
   count.textContent = names + (names === 1 ? ' name, ' : ' names, ')
     + found.length + (found.length === 1 ? ' address' : ' addresses');
   const rows = document.querySelector('#name-rows');
-  rows.innerHTML = found.length ? '<ul class="records ui-list ui-list--spaced">' + found.map(row => `<li>
+  rows.innerHTML = found.length ? '<ul class="records ui-list ui-list--spaced">' + found.map(row => `<li data-testid="name-record-${escape(keyOf(row))}">
     <button type="button" tabindex="0" class="record-choice ui-list-row ui-list-row--sidebar" data-testid="record-row" data-record="${escape(keyOf(row))}"
       ${keyOf(row) === selected ? 'aria-current="true"' : ''}>
       <span class="glyph">${icon(row.subdomains ? 'dns' : 'record')}</span>
@@ -122,14 +122,14 @@ function renderDetail() {
   detail.innerHTML = `<header class="toolbar detail-back ui-workspace-detail-back">${button('back', 'Names', 'back', 'back-to-names')}</header>
     <div class="detail-pane" data-testid="record-detail">
       <span class="glyph hero">${icon(row.subdomains ? 'dns' : 'record')}</span>
-      <h2 tabindex="-1">${escape(row.name)}</h2><p class="muted">Address record</p>
-      <h3>Answers for</h3><dl class="card">${answers.map(name => `<div>
+      <h2 tabindex="-1" data-testid="record-title">${escape(row.name)}</h2><p class="muted">Address record</p>
+      <h3>Answers for</h3><dl class="card" data-testid="record-answers">${answers.map(name => `<div>
         <dt>${escape(name)}</dt><dd class="mono muted">${escape(row.address)}</dd></div>`).join('')}</dl>
-      ${others.length ? '<h3>Other addresses</h3><div class="card">' + others.map(item =>
-        `<button type="button" class="other-address mono" data-testid="other-address" data-record="${escape(keyOf(item))}">
+      ${others.length ? '<h3 data-testid="other-addresses-heading">Other addresses</h3><div class="card">' + others.map(item =>
+        `<button type="button" class="other-address mono" data-testid="other-address-${escape(keyOf(item))}" data-record="${escape(keyOf(item))}">
           ${escape(item.address)}${icon('forward')}</button>`).join('') + '</div>' : ''}
       <button type="button" class="button danger delete" data-action="delete" data-testid="delete-record">
-        ${others.length ? 'Delete This Address' : 'Delete Name'}</button>
+        ${icon('trash')}${others.length ? 'Delete This Address' : 'Delete Name'}</button>
       <p class="muted advice">To change this address, delete the record and add it again.</p>
     </div>`;
 }
@@ -338,7 +338,8 @@ async function refresh(quiet = false) {
     renderNames();
     renderDetail();
     if (focusedKey || hadDetailFocus) {
-      const row = [...document.querySelectorAll('[data-record]')].find(item => item.dataset.record === focusedKey);
+      const focusedPane = hadDetailFocus ? detail : primary;
+      const row = [...focusedPane.querySelectorAll('[data-record]')].find(item => item.dataset.record === focusedKey);
       (row ?? (selected && (hadDetailFocus || compact.matches) ? detail.querySelector('h2') : primary.querySelector('h1')))?.focus();
     }
   } catch (error) {

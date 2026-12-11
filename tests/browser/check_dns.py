@@ -6,10 +6,11 @@ import re
 
 from playwright.sync_api import expect, sync_playwright
 
-from fixture import NEW_V6, OTHER, SERVER, WILDCARD, Preview, serve
+from fixture import APPROVED_RECORDS, ARCHIVE_V4, ARCHIVE_V6, NEW_V6, OTHER, SERVER, WILDCARD, Preview, serve
 
 WIDE = {"width": 1100, "height": 780}
 COMPACT = {"width": 360, "height": 420}
+TABLET = {"width": 1032, "height": 1376}
 WILD_NAME = WILDCARD["name"]
 
 
@@ -145,6 +146,46 @@ def check_records(page, url, fixture):
     assert ("DELETE", "/api/records") in fixture.requests
 
 
+def check_other_addresses(page, url, fixture):
+    page.goto(url)
+    count = page.get_by_test_id("names-count")
+    expect(count).to_have_text("5 names, 6 addresses")
+    key4 = f'{ARCHIVE_V4["name"]}|{ARCHIVE_V4["address"]}'
+    key6 = f'{ARCHIVE_V6["name"]}|{ARCHIVE_V6["address"]}'
+    names = page.get_by_test_id("inventory")
+    ipv4_row = names.get_by_test_id(f"name-record-{key4}").get_by_test_id("record-row")
+    ipv6_row = names.get_by_test_id(f"name-record-{key6}").get_by_test_id("record-row")
+    title = page.get_by_test_id("record-title")
+    answers = page.get_by_test_id("record-answers")
+    other_address = page.get_by_test_id(f"other-address-{key6}")
+    compact = page.viewport_size == COMPACT
+    activate = (lambda control: control.tap()) if compact else (lambda control: control.press("Enter"))
+
+    activate(ipv4_row)
+    expect(title).to_be_focused()
+    expect(answers).to_contain_text(f'*.{ARCHIVE_V4["name"]}')
+    expect(other_address).to_have_text(ARCHIVE_V6["address"])
+    expect(page.get_by_test_id("delete-record")).to_have_text("Delete This Address")
+
+    other_address.focus()
+    with fixture.lock:
+        assert fixture.add({"name": "updated.example.test", "address": "192.0.2.100"})[0] == 201
+    expect(count).to_have_text("6 names, 7 addresses")
+    expect(other_address).to_be_focused()
+    activate(other_address)
+    expect(title).to_be_focused()
+    expect(answers).to_contain_text(ARCHIVE_V6["address"])
+    expect(answers).not_to_contain_text(f'*.{ARCHIVE_V4["name"]}')
+    expect(page.get_by_test_id(f"other-address-{key4}")).to_have_text(ARCHIVE_V4["address"])
+    no_overflow(page)
+    if compact:
+        expect(names).to_be_hidden()
+        page.get_by_test_id("back-to-names").tap()
+        expect(ipv6_row).to_be_focused()
+    else:
+        expect(ipv6_row).to_have_attribute("aria-current", "true")
+
+
 def check_settings(page, url, fixture):
     page.goto(url + "/")
     assert page.evaluate("() => matchMedia('(prefers-color-scheme: light)').matches")
@@ -202,8 +243,8 @@ def check_settings(page, url, fixture):
     }
 
 
-def run_case(browser, public, check, viewport, theme):
-    fixture = Preview()
+def run_case(browser, public, check, viewport, theme, records=None):
+    fixture = Preview() if records is None else Preview(records)
     with serve(public, fixture) as url:
         context = browser.new_context(viewport=viewport, color_scheme=theme, has_touch=viewport == COMPACT,
                                       service_workers="block")
@@ -225,7 +266,7 @@ def run_case(browser, public, check, viewport, theme):
             assert blocked == [], f"Requests outside the DNS mount: {blocked}"
             assert errors == [], f"Uncaught errors: {errors}"
             assert not any(path.startswith("/api/agent/") for _, path in fixture.requests)
-            print(f"PASS {check.__name__}", flush=True)
+            print(f"PASS {check.__name__} at {viewport['width']} × {viewport['height']}", flush=True)
         except Exception:
             print(f"FAIL {check.__name__}: blocked requests={blocked}; browser errors={errors}", flush=True)
             raise
@@ -247,6 +288,8 @@ def main():
             for check in (check_access, check_compact, check_records, check_settings):
                 compact = check == check_compact
                 run_case(browser, args.public_dir, check, COMPACT if compact else WIDE, "dark" if compact else "light")
+            for viewport in (WIDE, TABLET, COMPACT):
+                run_case(browser, args.public_dir, check_other_addresses, viewport, "light", APPROVED_RECORDS)
         finally:
             browser.close()
 
