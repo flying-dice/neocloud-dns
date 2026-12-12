@@ -1,5 +1,5 @@
-/* What the approved DNS card has of its own (neocloud-apps/design/2026-12-03-migration-review/12-dns.png).
-   The accent is the window's tint-color (App.svelte); everything else is the kit's. */
+/* What the approved DNS card has of its own (neocloud-apps/design/2026-12-03-migration-review/12-dns.png), as kit hooks
+   and placement. The accent is the window's tint-color (App.svelte); everything else is the kit's. */
 
 /* The card's dividers: about 192 and 522 at 1032 wide; the prototype's 34 % list beside the overlay sidebar. */
 .ui-workspace {
@@ -8,30 +8,36 @@
   --ui-workspace-medium-list-width: clamp(280px, 34vw, 340px);
 }
 
-/* The large titles (DNS, Names) sit a row below the round buttons. */
-.heading { padding-top: 18px; }
+/* The large titles (DNS, Names) sit a row below the round buttons: on the phone 5 under the bar's centre line; on the
+   iPad the list's title 15 under it, 5 lower than the sidebar's DNS (the kit's 5). */
+@media (width < 700px) {
+  .heading { --ui-title-bar-padding-top: 5px; }
+}
+@media (width >= 700px) {
+  .ui-workspace-list > .heading { --ui-title-bar-padding-top: 14.5px; }
+}
 
-/* The sidebar's rows, 11 in from the pane. */
-.sections { padding: 4px 11px 12px; }
+/* The sidebar's rows, 11 in from the pane: 44 pt washes 49 apart, their glyphs in the label colour selected or not. */
+.sections {
+  --ui-sidebar-padding: 11px 11px 12px; --ui-list-spaced-gap: 5px;
+  --ui-list-media-color: var(--fleet-label);
+}
 /* The server's sentence under Overview, wrapping beside its dot (story 001). */
-.status { display: flex; gap: 6px; margin-top: 2px; font: var(--fleet-font-footnote); }
+.status { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: var(--fleet-font-footnote); }
 
-/* The 15 pt line under a large title: the names count, and Address record under the name. */
-.summary { font: var(--fleet-font-subheadline); }
-/* The count, search field and list 16 in from the list pane, with 34 pt tiles. */
-#names-count { margin: 2px 16px 0; }
-.search { display: flex; margin: 16px; }
-.names { --ui-icon-tile-size: 34px; padding: 0 16px 24px; }
+/* The names count over the search field, 16 apart and 16 clear of the list, and the list's 34 pt tiles and 55 pt rows. */
+.names-header { --ui-list-header-gap: 16px; --ui-list-header-padding: 2px 16px 16px; }
+.names { --ui-icon-tile-size: 34px; --ui-list-media-row-padding: 7.5px 10px; --ui-list-media-row-min-height: 55px; }
 
-/* The detail: the heading, Answers for, Other addresses and Delete, 22 in and 24 apart. */
-.record { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; padding: 26px 22px 24px; }
-/* The 52 pt tile over the name. */
-.record-heading { display: grid; justify-items: start; gap: 4px; --ui-icon-tile-size: 52px; }
-/* The 28 pt bold name. */
-.record-name { margin-top: 12px; font: 700 28px/34px var(--fleet-font-family); overflow-wrap: anywhere; }
+/* The detail: the 54 pt tile over the name and Address record, then Answers for, Other addresses and Delete, 22 in and
+   22 apart, their islands' rows 65 (two lines) and 48 (one) tall. */
+.record {
+  --ui-detail-stack-gap: 22px; --ui-detail-stack-padding: 25px 22px 24px; --ui-inspector-tile-size: 54px;
+  --ui-list-inset-grouped-row-padding: 12.5px 16px; --ui-list-inset-grouped-row-min-height: 48px;
+}
 
 /* Overview, Log and Settings: the prototype's one readable column of groups. */
-.page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; max-width: 672px; padding: 8px 16px 24px; }
+.page { --ui-detail-stack-gap: 24px; --ui-detail-stack-padding: 8px 16px 24px; max-width: 672px; }
 /* A setting's or Docker's text field fills its row. */
 .field { flex: 1; min-width: 0; }
 /* The container log keeps its lines and wraps long ones (story 009). */

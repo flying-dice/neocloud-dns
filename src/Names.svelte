@@ -1,6 +1,5 @@
 <script>
   import { UIButtonConfiguration } from '../node_modules/uikit-lit/dist/components/atoms/button.js';
-  import IconTile from './IconTile.svelte';
   import PaneHeader from './PaneHeader.svelte';
   import { app, choose, openEditor, records, search, visible } from './dns.svelte.js';
   import { countText, keyOf, tileSymbol } from './dns.js';
@@ -9,19 +8,21 @@
 </script>
 
 <PaneHeader title="Names" add />
-<p id="names-count" class="summary ui-list-secondary" aria-live="polite" data-testid="names-count">{countText(rows)}</p>
-<ui-search-text-field id="search" class="search" appearance="grouped" placeholder="Search names" accessibility-label="Search names"
-  clear-button-mode="whileEditing" maxlength="254" text={app.query} data-testid="search-names"
-  oneditingChanged={event => search(event.detail.text)}></ui-search-text-field>
-<div class="ui-workspace-scroll names">
+<div class="ui-list-header names-header">
+  <p id="names-count" class="ui-list-header-summary" aria-live="polite" data-testid="names-count">{countText(rows)}</p>
+  <ui-search-text-field id="search" appearance="grouped" placeholder="Search names" accessibility-label="Search names"
+    clear-button-mode="whileEditing" maxlength="254" text={app.query} data-testid="search-names"
+    oneditingChanged={event => search(event.detail.text)}></ui-search-text-field>
+</div>
+<div class="ui-workspace-scroll ui-list-stack names">
   {#if rows.length}
-    <ul id="name-rows" class="ui-list ui-list--grouped ui-list--grouped-media" aria-label="Names" data-testid="name-rows">
+    <ul id="name-rows" class="ui-list ui-list--plain ui-list--grouped-media" aria-label="Names" data-testid="name-rows">
       {#each rows as row (keyOf(row))}
         {@const key = keyOf(row)}
         <li data-testid={'name-record-' + key}>
           <button id={'row-' + key} class="ui-list-row ui-list-row--media" type="button" data-testid="record-row" data-record={key}
             aria-current={!app.compact && key === app.selected ? 'true' : undefined} onclick={() => choose(key)}>
-            <IconTile symbol={tileSymbol(row)} />
+            <ui-icon-tile image={tileSymbol(row)}></ui-icon-tile>
             <span class="ui-list-content">
               <span class="ui-list-title">{row.name}</span>
               <span class="ui-list-footnote ui-list-secondary"><span class="ui-list-value--mono">{row.address}</span></span>

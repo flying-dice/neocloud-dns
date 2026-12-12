@@ -8,7 +8,7 @@
 </script>
 
 <PaneHeader title="Log" />
-<div class="ui-workspace-scroll page">
+<div class="ui-workspace-scroll ui-detail-stack page">
   {#if !can.has('log')}
     <section class="ui-section" data-testid="service-status">
       <ul class="ui-list ui-list--inset-grouped">

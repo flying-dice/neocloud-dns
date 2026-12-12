@@ -7,20 +7,22 @@ import '../node_modules/uikit-lit/dist/foundation/system-fonts.js';
 import '../node_modules/uikit-lit/dist/components/templates/window.js';
 import '../node_modules/uikit-lit/dist/components/atoms/button.js';
 import '../node_modules/uikit-lit/dist/components/atoms/image-view.js';
+import '../node_modules/uikit-lit/dist/components/atoms/icon-tile.js';
 import '../node_modules/uikit-lit/dist/components/atoms/switch.js';
 import '../node_modules/uikit-lit/dist/components/atoms/search-text-field.js';
 import '../node_modules/uikit-lit/dist/components/atoms/text-field.js';
 import '../node_modules/uikit-lit/dist/components/atoms/activity-indicator-view.js';
 import '../node_modules/uikit-lit/dist/components/molecules/content-unavailable-view.js';
+import { registerFleetSymbols } from 'uikit-lit/foundation';
 import { UIImage } from '../node_modules/uikit-lit/dist/foundation/image.js';
 
-// SF Symbols the approved card and the prototype use that the kit's open set does not bundle.
-const files = import.meta.glob('../node_modules/@phosphor-icons/core/assets/regular/{waveform,graph,package,arrow-circle-up-right,list-bullets}.svg', {
+// SF Symbols the approved card and the prototype use that the kit's open set does not bundle: the Fleet set
+// (waveform, point.3.connected.trianglepath.dotted), then the three only DNS draws.
+registerFleetSymbols();
+const files = import.meta.glob('../node_modules/@phosphor-icons/core/assets/regular/{package,arrow-circle-up-right,list-bullets}.svg', {
   eager: true, query: '?raw', import: 'default',
 });
 const icons = {
-  'waveform': 'waveform',
-  'point.3.connected.trianglepath.dotted': 'graph',
   'shippingbox': 'package',
   'arrow.up.forward.circle': 'arrow-circle-up-right',
   'list.bullet.rectangle': 'list-bullets',

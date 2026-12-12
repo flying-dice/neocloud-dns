@@ -14,7 +14,7 @@
 </script>
 
 <PaneHeader title="Settings" />
-<div class="ui-workspace-scroll page">
+<div class="ui-workspace-scroll ui-detail-stack page">
   {#each fields as field (field.key)}
     {@const value = settingValue(field.key)}
     {@const error = app.drafts[field.key]?.error ?? ''}

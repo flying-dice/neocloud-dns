@@ -17,17 +17,19 @@
   <header class="ui-title-bar heading">
     <h2 id="sidebar-title" class="ui-title-bar-title" tabindex="-1">DNS</h2>
   </header>
-  <nav class="ui-workspace-scroll sections" aria-label="Sections">
+  <nav class="ui-workspace-scroll ui-sidebar-content sections" aria-label="Sections">
     <ul class="ui-list ui-list--spaced">
       {#each sections as section (section.id)}
         <li>
-          <button id={'nav-' + section.id} class="ui-list-row ui-list-row--sidebar" type="button" data-testid={'nav-' + section.id}
+          <!-- Overview's status sentence wraps under its title; the card keeps the glyph on the title's line. -->
+          <button id={'nav-' + section.id} class="ui-list-row ui-list-row--sidebar" class:ui-list-row--media-first-line={section.id === 'overview'}
+            type="button" data-testid={'nav-' + section.id}
             aria-current={!app.compact && app.section === section.id ? 'true' : undefined} onclick={() => navigate(section.id)}>
             <span class="ui-list-media"><ui-image-view image={section.symbol} point-size="17" tint-color="currentColor" aria-hidden="true"></ui-image-view></span>
             <span class="ui-list-content">
               <span class="ui-list-title">{section.title}</span>
               {#if section.id === 'overview' && status}
-                <span class="status ui-list-secondary" data-testid="sidebar-status"><StatusDot tone={status.tone} /><span>{status.text}</span></span>
+                <span class="status" data-testid="sidebar-status"><StatusDot tone={status.tone} /><span>{status.text}</span></span>
               {/if}
             </span>
             <ui-image-view class="ui-list-chevron ui-workspace-compact-accessory" image="chevron.forward" point-size="13"

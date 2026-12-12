@@ -1,6 +1,4 @@
 <script>
-  import { UIButtonConfiguration } from '../node_modules/uikit-lit/dist/components/atoms/button.js';
-  import IconTile from './IconTile.svelte';
   import { app, back, choose, current, deleteRecord, others } from './dns.svelte.js';
   import { answers, keyOf, tileSymbol } from './dns.js';
 
@@ -17,11 +15,11 @@
         <ui-image-view image="chevron.backward" point-size="19" symbol-weight="medium" aria-hidden="true"></ui-image-view>
       </button>
     </header>
-    <div class="ui-workspace-scroll record" data-testid="record-detail">
-      <header class="record-heading">
-        <IconTile symbol={tileSymbol(row)} size={26} />
-        <h2 id="record-title" class="record-name" tabindex="-1" data-testid="record-title">{row.name}</h2>
-        <p class="summary ui-list-secondary">Address record</p>
+    <div class="ui-workspace-scroll ui-detail-stack record" data-testid="record-detail">
+      <header class="ui-inspector-header ui-inspector-header--stacked">
+        <ui-icon-tile image={tileSymbol(row)} point-size="26"></ui-icon-tile>
+        <h2 id="record-title" class="ui-inspector-header-title" tabindex="-1" data-testid="record-title">{row.name}</h2>
+        <p class="ui-list-subtitle ui-list-secondary">Address record</p>
       </header>
       <section class="ui-section" aria-labelledby="answers-title">
         <h3 id="answers-title" class="ui-section-header">Answers for</h3>
@@ -55,10 +53,11 @@
       {/if}
       <section class="ui-section">
         <div>
-          <ui-button configuration={UIButtonConfiguration.tinted()} button-size="large" corner-style="capsule" content-insets="16 20" image-padding="8" image="trash"
-            base-foreground-color="var(--fleet-red)" base-background-color="var(--fleet-red)"
-            title={siblings.length ? 'Delete This Address' : 'Delete Name'} disabled={app.busy}
-            data-action="delete" data-testid="delete-record" onprimaryActionTriggered={deleteRecord}></ui-button>
+          <button class="ui-action-button ui-action-button--large ui-action-button--danger" type="button" disabled={app.busy}
+            data-action="delete" data-testid="delete-record" onclick={deleteRecord}>
+            <ui-image-view image="trash" point-size="17" tint-color="currentColor" aria-hidden="true"></ui-image-view>
+            <span>{siblings.length ? 'Delete This Address' : 'Delete Name'}</span>
+          </button>
         </div>
         <p class="ui-section-footer">To change this address, delete the name and add it again.</p>
       </section>

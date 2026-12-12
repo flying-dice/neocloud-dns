@@ -14,7 +14,7 @@
 </script>
 
 <PaneHeader title="Overview" />
-<div class="ui-workspace-scroll page">
+<div class="ui-workspace-scroll ui-detail-stack page">
   {#if unreachable}
     <ui-content-unavailable-view layout="compact" heading-level="2" image="shippingbox" data-testid="docker-status"
       text="Docker Isn’t Reachable"
