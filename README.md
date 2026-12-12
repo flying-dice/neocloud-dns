@@ -15,10 +15,11 @@ python3 -I scripts/check_links.py requirements
 python3 -m unittest discover -s tests
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
-node --check app/public/app.js
 python3 scripts/package_release.py v0.1.0-fleet.1 dist
 python3 scripts/package_sealed.py v0.1.0-fleet.1 dist --neoc /path/to/neoc
 ```
+
+The window is a Svelte 5 app (`src/`) on the Fleet UI Kit pinned in `package.json`; `npm run build` writes the release files to `app/public/`, which is not committed. `npm run dev` serves it with Vite; set `DNS_API_ORIGIN` to an installed node to proxy `/api`.
 
 [Requirements](requirements/index.md) · [Approved OS 27 design and verification](requirements/designs/approved.md) · [GitHub releases](https://github.com/flying-dice/neocloud-dns/releases)
 

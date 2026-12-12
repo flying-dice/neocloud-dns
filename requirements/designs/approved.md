@@ -10,6 +10,8 @@ Source requirements were transferred from the [NeoC DNS vault](https://github.co
 
 The Fleet UIKit window follows the approved iPad split view and phone stack. The [Fleet story](../stories/016-fleet-dns.md) specifies browser access, saved records and settings, and the unavailable service state.
 
+The window is built as a Svelte app on the shared Fleet UI Kit. Following the [portfolio decisions of 12 December 2026](https://github.com/flying-dice/neocloud-apps/blob/main/design/2026-12-12-portfolio-decisions.md), the server's status sentence under Overview, the on/off switch, the not-answering warning with Retry, the container log and the Docker in use are built against a fixture provider that reports `server.supported` with `capabilities` (`control`, `log`, `docker`) and serves the approved card's data. The qualified provider reports none of these, so the release keeps the Service unavailable state in Overview and Log. The live wiring is tracked in [NEOC-616](https://flying-dice.atlassian.net/browse/NEOC-616).
+
 ## Installed Fleet window
 
 The captures show six saved test records from the real DNS app database. On the iPad, the sidebar and the selected record are visible together. The iPhone uses a navigation stack.

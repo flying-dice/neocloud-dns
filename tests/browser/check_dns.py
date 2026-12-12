@@ -6,7 +6,7 @@ import re
 
 from playwright.sync_api import expect, sync_playwright
 
-from fixture import APPROVED_RECORDS, ARCHIVE_V4, ARCHIVE_V6, MOUNT, NEW_V6, OTHER, SERVER, WILDCARD, Preview, serve
+from fixture import APPROVED_RECORDS, ARCHIVE_V4, ARCHIVE_V6, MOUNT, NEW_V6, OTHER, SERVER, WILDCARD, Preview, Provider, serve
 
 WIDE = {"width": 1100, "height": 780}
 COMPACT = {"width": 360, "height": 420}
@@ -43,7 +43,7 @@ def tab_to(page, control):
 
 def check_access(page, url, _fixture):
     state = "?view=all%20names#list"
-    with page.expect_response(lambda response: response.url == url + "/uikit.css" and response.ok):
+    with page.expect_response(lambda response: re.fullmatch(re.escape(url) + r"/assets/[^/]+\.css", response.url) and response.ok):
         page.goto(url + state)
     expect(page).to_have_url(url + "/" + state)
     expect(row(page, WILDCARD)).to_be_visible()
@@ -64,7 +64,7 @@ def no_overflow(page):
 def check_compact(page, url, _fixture):
     page.goto(url + "/")
     assert page.evaluate("() => matchMedia('(prefers-color-scheme: dark)').matches")
-    color = "() => getComputedStyle(document.documentElement).getPropertyValue('--ground')"
+    color = "() => getComputedStyle(document.body).backgroundColor"
     dark = page.evaluate(color)
     page.emulate_media(color_scheme="light")
     assert dark and dark != page.evaluate(color), "The app palette should respond to dark mode."
@@ -100,7 +100,7 @@ def check_compact(page, url, _fixture):
     navigate(page, "log", touch=True)
     expect(page.locator("#primary")).to_contain_text(re.compile("log", re.I))
     navigate(page, "settings", touch=True)
-    expect(page.locator("#setting-port")).to_be_editable()
+    expect(page.locator("#setting-port input")).to_be_editable()
     no_overflow(page)
 
 
@@ -237,8 +237,8 @@ def check_settings(page, url, fixture):
     navigate(page, "log")
     expect(page.locator("#primary")).to_contain_text(SERVER["problem"])
     navigate(page, "settings")
-    port = page.locator("#setting-port")
-    upstream = page.locator("#setting-upstream")
+    port = page.locator("#setting-port input")
+    upstream = page.locator("#setting-upstream input")
     port_form = page.locator('[data-setting="port"]')
     upstream_form = page.locator('[data-setting="upstream"]')
     port_save = port_form.get_by_role("button", name="Save")
@@ -284,8 +284,73 @@ def check_settings(page, url, fixture):
     }
 
 
+def check_provider(page, url, fixture):
+    """Provider-blocked states (NEOC-616) built against the fixture adapter that runs the server: the card's data."""
+    page.goto(url + "/")
+    sidebar_status = page.get_by_test_id("sidebar-status")
+    expect(sidebar_status).to_have_text("Answering on port 53")
+    expect(page.get_by_test_id("names-count")).to_have_text("5 names, 6 addresses")
+    navigate(page, "overview")
+    status = page.get_by_test_id("server-status")
+    switch = page.get_by_test_id("server-switch")
+    expect(status).to_have_text("Answering on port 53")
+    expect(switch).to_have_attribute("aria-checked", "true")
+    expect(page.get_by_test_id("glance-docker")).to_contain_text("This machine")
+    switch.click()
+    expect(status).to_have_text("Off")
+    expect(sidebar_status).to_have_text("Off")
+    expect(page.get_by_test_id("server-warning")).to_have_count(0)
+    switch.focus()
+    page.keyboard.press("Space")
+    expect(status).to_have_text("Answering on port 53")
+
+    # A server that keeps restarting elsewhere shows within the poll, with its reason and Retry (stories 006, 015).
+    with fixture.lock:
+        fixture.state.update(state="restarting", problem="Port 53 is already in use.")
+    warning = page.get_by_test_id("server-warning")
+    expect(warning).to_contain_text("The server keeps restarting", timeout=4000)
+    expect(warning).to_contain_text("Port 53 is already in use.")
+    expect(status).to_have_text("Restarting")
+    page.get_by_test_id("server-retry").click()
+    expect(warning).to_have_count(0)
+    expect(status).to_have_text("Answering on port 53")
+
+    navigate(page, "log")
+    lines = page.get_by_test_id("log-lines")
+    expect(lines).to_contain_text("dnsmasq: started, version 2.90")
+    expect(lines).not_to_contain_text("query[A]")
+    navigate(page, "settings")
+    expect(page.get_by_test_id("docker-engine")).to_contain_text("dnsmasq 2.90")
+    with page.expect_response(lambda response: response.url.endswith("/api/settings/log_every") and response.ok):
+        page.locator("#log-every").check()
+    navigate(page, "log")
+    expect(lines).to_contain_text("query[A] archive.example.test from 192.0.2.52")
+
+    # Docker that cannot be reached: Names and Settings are kept, and another Docker can be named (story 010).
+    with fixture.lock:
+        fixture.state.update(docker_reachable=False)
+    navigate(page, "overview")
+    expect(page.get_by_test_id("docker-status")).to_be_visible(timeout=4000)
+    expect(sidebar_status).to_have_text("Docker unreachable")
+    address = page.get_by_test_id("docker-address").locator("input")
+    address.fill("not a docker address")
+    address.press("Tab")
+    form = page.get_by_test_id("docker-form")
+    expect(form.get_by_role("alert")).to_have_text("The address is not one Docker can be reached at.")
+    expect(page.get_by_test_id("docker-connect")).to_be_disabled()
+    address.fill("tcp://docker.example.test:2375")
+    page.get_by_test_id("docker-connect").click()
+    expect(status).to_have_text("Answering on port 53")
+    expect(page.get_by_test_id("glance-docker")).to_contain_text("tcp://docker.example.test:2375")
+    no_overflow(page)
+    changes = [(method, path) for method, path in fixture.requests if method != "GET"]
+    assert changes == [("PUT", "/api/server"), ("PUT", "/api/server"), ("POST", "/api/server/retry"),
+                       ("PUT", "/api/settings/log_every"), ("PUT", "/api/docker")], changes
+    assert ("GET", "/api/log") in fixture.requests
+
+
 def run_case(browser, public, check, viewport, theme, records=None, *, mount=MOUNT):
-    fixture = Preview() if records is None else Preview(records)
+    fixture = Provider() if check is check_provider else Preview() if records is None else Preview(records)
     with serve(public, fixture, mount) as url:
         context = browser.new_context(viewport=viewport, color_scheme=theme, has_touch=viewport == COMPACT,
                                       service_workers="block")
@@ -333,6 +398,7 @@ def main():
             run_case(browser, args.public_dir, check_access, WIDE, "light", mount=MOUNT + "@preview")
             for viewport in (WIDE, TABLET, COMPACT):
                 run_case(browser, args.public_dir, check_other_addresses, viewport, "light", APPROVED_RECORDS)
+            run_case(browser, args.public_dir, check_provider, TABLET, "light")
         finally:
             browser.close()
 

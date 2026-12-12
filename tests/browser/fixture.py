@@ -96,8 +96,11 @@ class Preview:
             ]),
             "settings": self.settings.copy(),
             "upstream": upstream.split(", ") if upstream else [],
-            "server": dict(SERVER, port=self.settings["port"]),
+            "server": dict(self.server(), port=self.settings["port"]),
         }
+
+    def server(self):
+        return SERVER
 
     def reply(self, method, url, data, authorization):
         request = urlsplit(url)
@@ -107,6 +110,9 @@ class Preview:
             if (method, path) == ("GET", "/api/health"):
                 return 200, {"status": "ok", "readiness": "partial", "capability": SERVER}
             is_agent = path == "/api/agent/records"
+            if path in ("/api/server", "/api/server/retry", "/api/log", "/api/docker"):
+                assert authorization is None, "DNS sent a credential"
+                return self.reply_provider(method, path, data)
             if not (is_agent or path in ("/api/board", "/api/records") or path.startswith("/api/settings/")):
                 return 404, {"error": "There is no such operation."}
             assert authorization is None, "DNS sent a credential"
@@ -126,6 +132,10 @@ class Preview:
             if method == "PUT" and path.startswith("/api/settings/"):
                 return self.save(path.split("/")[-1], data["value"])
             return 405, {"error": "There is no such operation for this method."}
+
+    def reply_provider(self, method, path, data):
+        """Operations only a DNS service adapter offers; the qualified provider has none."""
+        return 404, {"error": "There is no such operation."}
 
     def add(self, data):
         name = data["name"].strip().lower().removesuffix(".")
@@ -158,3 +168,57 @@ class Preview:
             value = ", ".join(dict.fromkeys(addresses))
         self.settings[field] = value
         return 200, self.board()
+
+
+# The approved card's server: answering on port 53, in Docker on this machine (NEOC-616 has no live adapter yet).
+LOG_LINES = (
+    "dnsmasq: started, version 2.90 cachesize 1000",
+    "dnsmasq: compile time options: IPv6 GNU-getopt no-DBus no-UBus no-i18n no-IDN DHCP no-DHCPv6 no-Lua TFTP",
+    "dnsmasq: using nameserver 198.51.100.53#53",
+    "dnsmasq: read /etc/dnsmasq.conf: 6 addresses configured",
+)
+QUESTION_LINES = (
+    "dnsmasq: query[A] archive.example.test from 192.0.2.52",
+    "dnsmasq: config archive.example.test is 192.0.2.10",
+)
+DOCKER_REFUSAL = "The address is not one Docker can be reached at."
+
+
+class Provider(Preview):
+    """A DNS service adapter that runs the server in Docker: the states the qualified provider cannot reach yet.
+
+    It reports ``capabilities`` (control, log, docker) on the board's server, turns the server on and off, makes it
+    again on Retry, returns its log and changes which Docker runs it. The qualified provider reports none of these.
+    """
+
+    def __init__(self, records=APPROVED_RECORDS, *, state="running", enabled=True, current=True, problem=None,
+                 docker_reachable=True):
+        super().__init__(records)
+        self.state = dict(enabled=enabled, state=state, current=current, problem=problem,
+                          docker_reachable=docker_reachable, docker={"address": "", "version": "27.0.3", "image": "dnsmasq 2.90"})
+
+    def server(self):
+        return dict(self.state, supported=True, capabilities=["control", "log", "docker"])
+
+    def reply_provider(self, method, path, data):
+        if (method, path) == ("PUT", "/api/server") and isinstance(data, dict) and isinstance(data.get("enabled"), bool):
+            if not self.state["docker_reachable"]:
+                return 409, {"error": "Docker isn’t reachable."}
+            on = data["enabled"]
+            self.state.update(enabled=on, state="running" if on else "absent", current=True, problem=None)
+            return 200, self.board()
+        if (method, path) == ("POST", "/api/server/retry") and self.state["enabled"]:
+            self.state.update(state="running", current=True, problem=None)
+            return 200, self.board()
+        if (method, path) == ("GET", "/api/log"):
+            if not self.state["enabled"] or self.state["state"] == "absent":
+                return 200, {"lines": None}
+            return 200, {"lines": list(LOG_LINES + (QUESTION_LINES if self.settings["log_every"] else ()))}
+        if (method, path) == ("PUT", "/api/docker") and isinstance(data, dict) and isinstance(data.get("address"), str):
+            address = data["address"].strip()
+            if address and not re.fullmatch(r"(?:tcp|ssh)://[\w.-]+(?::\d+)?", address):
+                return 422, {"error": DOCKER_REFUSAL}
+            self.state["docker"]["address"] = address
+            self.state["docker_reachable"] = True
+            return 200, self.board()
+        return 404, {"error": "There is no such operation."}
