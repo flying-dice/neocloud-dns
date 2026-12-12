@@ -23,18 +23,18 @@
       <label for="record-name">Name</label>
       <!-- svelte-ignore a11y_autofocus (the sheet opens on its first field) -->
       <input id="record-name" data-testid="record-name" name="name" autocapitalize="none" maxlength="254" spellcheck="false"
-        placeholder="nas.example.test" aria-describedby="record-error" aria-invalid={app.editor.issues.name ? 'true' : undefined}
-        required autofocus value={app.editor.name} oninput={event => editField('name', event.currentTarget.value)}
+        placeholder="nas.example.test" aria-describedby="record-error" aria-invalid={app.editor?.issues.name ? 'true' : undefined}
+        required autofocus value={app.editor?.name} oninput={event => editField('name', event.currentTarget.value)}
         onblur={() => checkField('name')}>
       <label for="record-address">Address</label>
       <input id="record-address" data-testid="record-address" name="address" autocapitalize="none" maxlength="45" spellcheck="false"
-        placeholder="192.0.2.10" aria-describedby="record-error" aria-invalid={app.editor.issues.address ? 'true' : undefined}
-        required value={app.editor.address} oninput={event => editField('address', event.currentTarget.value)}
+        placeholder="192.0.2.10" aria-describedby="record-error" aria-invalid={app.editor?.issues.address ? 'true' : undefined}
+        required value={app.editor?.address} oninput={event => editField('address', event.currentTarget.value)}
         onblur={() => checkField('address')}>
       <ul class="ui-list ui-list--inset-grouped">
         <li class="ui-list-row">
           <span class="ui-list-content">Every Name Under It</span>
-          <ui-switch isOn={app.editor.subdomains} aria-label="Every Name Under It" data-testid="record-subdomains"
+          <ui-switch isOn={app.editor?.subdomains} aria-label="Every Name Under It" data-testid="record-subdomains"
             onvalueChanged={event => editField('subdomains', event.detail.isOn)}></ui-switch>
         </li>
       </ul>

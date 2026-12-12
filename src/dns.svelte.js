@@ -194,6 +194,7 @@ export function editField(field, value) {
 }
 
 export function checkField(field) {
+  if (!app.editor) return undefined;
   app.editor.issues[field] = recordIssue(field, app.editor[field]);
   return app.editor.issues[field];
 }

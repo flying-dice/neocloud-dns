@@ -147,6 +147,11 @@ def check_records(page, url, fixture):
     page.goto(url + "/")
     search = page.get_by_role("searchbox")
     search.fill("missing.example.test")
+    # Escape on an untouched Add sheet closes it at once, without an uncaught error from the cleared form.
+    action(page, "add").click()
+    expect(page.get_by_test_id("record-name")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(page.get_by_test_id("record-form")).not_to_be_visible()
     action(page, "add").click()
     form = page.locator("#record-form")
     name = form.locator("#record-name")
