@@ -37,13 +37,13 @@
       {#if siblings.length}
         <section class="ui-section" aria-labelledby="others-title">
           <h3 id="others-title" class="ui-section-header" data-testid="other-addresses-heading">Other addresses</h3>
-          <ul class="ui-list ui-list--inset-grouped">
+          <ul class="ui-list ui-list--inset-grouped others">
             {#each siblings as item (keyOf(item))}
               <li>
                 <button class="ui-list-row" type="button" data-testid={'other-address-' + keyOf(item)} data-record={keyOf(item)}
                   onclick={() => choose(keyOf(item))}>
-                  <span class="ui-list-content ui-list-value--mono">{item.address}</span>
-                  <ui-image-view class="ui-list-chevron" image="chevron.forward" point-size="13" symbol-weight="semibold"
+                  <span class="ui-list-content ui-mono-value">{item.address}</span>
+                  <ui-image-view class="ui-list-chevron" image="chevron.forward" point-size="13" symbol-weight="bold"
                     tint-color="currentColor" aria-hidden="true"></ui-image-view>
                 </button>
               </li>

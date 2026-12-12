@@ -29,7 +29,7 @@
             <span class="ui-list-content">
               <span class="ui-list-title">{section.title}</span>
               {#if section.id === 'overview' && status}
-                <span class="status" data-testid="sidebar-status"><StatusDot tone={status.tone} /><span>{status.text}</span></span>
+                <span class="status" data-testid="sidebar-status"><StatusDot tone={status.tone} /><span class="ui-list-subtitle">{status.text}</span></span>
               {/if}
             </span>
             <ui-image-view class="ui-list-chevron ui-workspace-compact-accessory" image="chevron.forward" point-size="13"

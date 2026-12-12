@@ -1,10 +1,11 @@
 /* What the approved DNS card has of its own (neocloud-apps/design/2026-12-03-migration-review/12-dns.png), as kit hooks
    and placement. The accent is the window's tint-color (App.svelte); everything else is the kit's. */
 
-/* The card's dividers: about 192 and 522 at 1032 wide; the prototype's 34 % list beside the overlay sidebar. */
+/* The card's dividers at 192 and 522 of its 1032 window, scaling with the window (the 13 December ruling); the
+   prototype's 34 % list beside the overlay sidebar. */
 .ui-workspace {
-  --ui-workspace-primary-width: clamp(175px, 18.6vw, 280px);
-  --ui-workspace-list-width: clamp(280px, 32vw, 340px);
+  --ui-workspace-primary-width: calc(100vw * 192 / 1032);
+  --ui-workspace-list-width: calc(100vw * 330 / 1032);
   --ui-workspace-medium-list-width: clamp(280px, 34vw, 340px);
 }
 
@@ -17,13 +18,14 @@
   .ui-workspace-list > .heading { --ui-title-bar-padding-top: 14.5px; }
 }
 
-/* The sidebar's rows, 11 in from the pane: 44 pt washes 49 apart, their glyphs in the label colour selected or not. */
+/* The sidebar's rows, 11 in from the pane: 44 pt washes 49 apart, their glyphs in the label colour selected or not and
+   their titles 6 after the glyph's column (49 in from the pane). */
 .sections {
-  --ui-sidebar-padding: 11px 11px 12px; --ui-list-spaced-gap: 5px;
+  --ui-sidebar-padding: 11px 11px 12px; --ui-list-spaced-gap: 5px; --ui-list-sidebar-glyph-gap: 6px;
   --ui-list-media-color: var(--fleet-label);
 }
-/* The server's sentence under Overview, wrapping beside its dot (story 001). */
-.status { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: var(--fleet-font-footnote); }
+/* The server's sentence under Overview, in Footnote type, wrapping beside its dot (story 001). */
+.status { display: flex; align-items: center; gap: 6px; --ui-list-subtitle-font-size: 13px; --ui-list-subtitle-line-height: 18px; }
 
 /* The names count over the search field, 16 apart and 16 clear of the list, and the list's 34 pt tiles and 55 pt rows. */
 .names-header { --ui-list-header-gap: 16px; --ui-list-header-padding: 2px 16px 16px; }
@@ -32,9 +34,12 @@
 /* The detail: the 54 pt tile over the name and Address record, then Answers for, Other addresses and Delete, 22 in and
    22 apart, their islands' rows 65 (two lines) and 48 (one) tall. */
 .record {
-  --ui-detail-stack-gap: 22px; --ui-detail-stack-padding: 25px 22px 24px; --ui-inspector-tile-size: 54px;
+  --ui-detail-stack-gap: 22px; --ui-detail-stack-padding-top: 25px; --ui-inspector-tile-size: 54px;
   --ui-list-inset-grouped-row-padding: 12.5px 16px; --ui-list-inset-grouped-row-min-height: 48px;
 }
+
+/* Other addresses: the card's bold chevron in the label colour. */
+.others { --ui-list-tertiary: var(--fleet-label); }
 
 /* Overview, Log and Settings: the prototype's one readable column of groups. */
 .page { --ui-detail-stack-gap: 24px; --ui-detail-stack-padding: 8px 16px 24px; max-width: 672px; }
